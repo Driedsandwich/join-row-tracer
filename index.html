@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Join Microscope — follow every row</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/web/style.css">
+  <script type="importmap">{"imports":{"papaparse":"/web/papa-shim.mjs"}}</script>
+  <script src="/web/vendor/papaparse.min.js"></script>
+  <script type="module" src="/web/main.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<div class="page">
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⋈</span><h1>Join Microscope</h1></div>
+    <p class="privacy"><span aria-hidden="true">◉</span> Your data stays on your device.</p>
+  </header>
+  <main id="workspace">
+    <section class="intro" aria-labelledby="intro-title">
+      <div><p class="eyebrow">Two CSVs. Every row accounted for.</p><h2 id="intro-title">Find where your rows went.</h2><p>See why a join adds or loses rows. Follow the matches back to their source.</p></div>
+      <div class="start"><button id="sample" class="primary" type="button">Try the sample <span aria-hidden="true">→</span><span class="button-sub">Load both CSVs &amp; join</span></button><p class="trust">Free to use. No uploads. No sign-up.</p></div>
+    </section>
+
+    <section class="setup" aria-label="Load CSVs and choose keys">
+      <div class="step-heading"><span class="step-number">1</span><h2>Load your files</h2><span class="step-note">Or start with the sample above</span></div>
+      <div class="file-grid">
+        <div class="drop-zone" id="left-drop"><div class="file-symbol" aria-hidden="true">↥</div><div class="file-copy"><label for="left-file">Equipment CSV <span class="side-label">Left</span></label><p id="left-info">Drop a CSV here or browse</p><input id="left-file" type="file" accept=".csv,text/csv" aria-describedby="left-info"></div></div>
+        <div class="drop-zone" id="right-drop"><div class="file-symbol" aria-hidden="true">↥</div><div class="file-copy"><label for="right-file">Usage CSV <span class="side-label">Right</span></label><p id="right-info">Drop a CSV here or browse</p><input id="right-file" type="file" accept=".csv,text/csv" aria-describedby="right-info"></div></div>
+      </div>
+      <div class="key-strip">
+        <div class="step-heading"><span class="step-number">2</span><h2>Choose keys</h2></div>
+        <div class="key-field"><label for="left-key">Equipment key</label><select id="left-key" disabled aria-describedby="join-hint"><option value="">Load equipment first</option></select></div>
+        <div class="key-field"><label for="right-key">Usage key</label><select id="right-key" disabled aria-describedby="join-hint"><option value="">Load usage first</option></select></div>
+        <div class="key-field mode-field"><label for="how">Keep rows</label><select id="how" aria-describedby="mode-hint"><option value="inner">Matching rows only</option><option value="left">All equipment rows</option></select></div>
+        <button id="run" type="button" class="primary" disabled aria-describedby="join-hint">Join CSVs <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="setup-hints"><p id="join-hint">Load both CSVs, then choose the columns that identify the same item.</p><p id="mode-hint">Only exact key matches are joined.</p></div>
+    </section>
+    <p id="error" role="alert" aria-live="assertive" hidden></p>
+    <p id="status" role="status" aria-live="polite" class="status">Ready when you are. Try the sample or load two CSVs.</p>
+
+    <section id="before" class="before" aria-labelledby="before-title"><div class="empty-symbol" aria-hidden="true">⋈</div><div><p class="eyebrow">Follow the evidence</p><h2 id="before-title">Your row count starts with a join.</h2><p id="before-text">Try the sample to see a complete join, or load your own CSVs above.</p><ol class="reading-path"><li>A change in rows</li><li>The key behind it</li><li>The original records</li></ol></div></section>
+
+    <section id="result" aria-label="Current join result" hidden>
+      <div class="result-label"><h2>Join result <span id="result-origin">Current data</span></h2><p>Compared with rows in the usage CSV</p></div>
+      <button id="count-banner" class="count-banner" type="button" aria-expanded="false" aria-controls="cause">
+        <span class="count-flow"><span><strong id="input-count"></strong><span class="row-word"> rows</span></span><span class="count-arrow" aria-hidden="true">→</span><span><strong id="output-count"></strong><span class="row-word"> rows</span></span></span>
+        <span class="delta-block"><strong id="delta"></strong><span id="expand-hint">Show why these rows changed ↓</span></span>
+      </button>
+      <div class="result-context"><p id="count-context"></p><div id="key-chips" class="key-chips" aria-label="Keys to inspect"></div></div>
+    </section>
+
+    <section id="cause" class="cause" aria-labelledby="cause-title" hidden>
+      <div class="section-heading"><div><span class="step-number">3</span><h2 id="cause-title">Cause tree <span>Follow the matches</span></h2></div><button id="collapse" class="quiet" type="button">Collapse tree ↑</button></div>
+      <div class="tree-toolbar"><label for="group-key">Inspect key</label><select id="group-key"></select><span id="group-note"></span></div>
+      <div id="tree-content"></div>
+      <section id="suspicions" class="suspicions" aria-label="Possible formatting differences" hidden></section>
+      <section id="record-detail" class="record-detail" aria-label="Original source records" tabindex="-1" hidden></section>
+      <p class="record-convention">E = equipment, U = usage. Record numbers start after the header.</p>
+    </section>
+
+    <section class="repair-bar" aria-label="Fix and export">
+      <div id="repair-controls" hidden><label for="keep">For duplicate equipment keys, keep</label><select id="keep"><option value="first">First original record</option><option value="last">Last original record</option></select><p id="repair-plan"></p><div class="repair-buttons"><button id="repair" class="primary" type="button">Remove duplicate equipment keys</button><button id="change-key" type="button">Change keys</button></div></div>
+      <div id="repair-done" hidden><strong id="repair-status"></strong><p id="audit-text"></p><button id="undo" type="button">Undo repair</button></div>
+      <div class="export-area"><button id="download" type="button" disabled aria-describedby="export-hint">Export fixed CSV <span aria-hidden="true">↓</span></button><p id="export-hint">Join your files and make a repair to enable export.</p></div>
+    </section>
+  </main>
+  <footer><span>Inspect. Understand. Fix.</span><span>Runs in your browser. Your original files stay unchanged.</span></footer>
+</div>
+</body>
+</html>

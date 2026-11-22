@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "checks": 20,
+  "passed": [
+    "Bundled sample is exactly the supplied CSV fixtures",
+    "1440: initial guidance, names, locks, privacy, no invented count",
+    "1440: keyboard-only sample → count → key → pair → source → repair → download",
+    "1440: keyboard undo and offline sample recompute",
+    "390: initial guidance, names, locks, privacy, no invented count",
+    "390: keyboard-only sample → count → key → pair → source → repair → download",
+    "390: keyboard undo and offline sample recompute",
+    "Own files: separate key choices, correct readiness, no stale export",
+    "Change keys reduces rows, enables real export, and Undo restores old keys",
+    "Lost rows: leading zeros, surrounding spaces and case point to source records",
+    "Net-zero changes still reveal added and lost rows separately",
+    "Keep-all-equipment mode retains unmatched records and labels them",
+    "Malformed input clears old results; header-only and blank files explain next steps",
+    "Imported markup stays text and long keys do not overflow",
+    "Large key groups paginate real source records and pairs",
+    "Last-record repair preserves the selected source identity",
+    "Keyboard key shortcut opens its cause and source record",
+    "CSV drop loads local records and invalidates the old join",
+    "100,000-row result fits both supported viewports",
+    "No external requests, uploads, page errors or console errors"
+  ],
+  "chromium": "156.0.8078.4",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "externalRequestCount": 0,
+  "uploadRequestCount": 0,
+  "pageErrors": [],
+  "consoleErrors": [],
+  "localRequestCount": 204,
+  "uniqueLocalPaths": [
+    "/",
+    "/web/style.css",
+    "/web/vendor/papaparse.min.js",
+    "/web/main.mjs",
+    "/src/index.mjs",
+    "/web/sample.mjs",
+    "/web/fonts/DejaVuSans-Bold.ttf",
+    "/web/fonts/DejaVuSans.ttf",
+    "/src/table.mjs",
+    "/src/join.mjs",
+    "/src/explain.mjs",
+    "/src/repair.mjs",
+    "/src/csv.mjs",
+    "/src/normalize.mjs",
+    "/web/papa-shim.mjs",
+    "/web/fonts/DejaVuSansMono.ttf"
+  ],
+  "keyboardMethod": "Tab / Enter / Space / native select keys; no click or programmatic focus in sample flow",
+  "reducedMotion": true
+}

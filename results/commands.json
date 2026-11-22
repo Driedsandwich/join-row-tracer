@@ -1,0 +1,33 @@
+[
+  {
+    "command": "npm test",
+    "exitCode": 0,
+    "log": "results/unit.log"
+  },
+  {
+    "command": "npm run test:sample",
+    "exitCode": 0,
+    "log": "results/sample.log"
+  },
+  {
+    "command": "npm run test:oracle",
+    "exitCode": 0,
+    "log": "results/oracle.log"
+  },
+  {
+    "command": "npm run bench",
+    "exitCode": 0,
+    "log": "results/benchmark.log"
+  },
+  {
+    "command": "npm run test:browser",
+    "exitCode": 0,
+    "log": "results/browser.log"
+  },
+  {
+    "command": "npm run test:ui",
+    "exitCode": 0,
+    "checks": 20,
+    "log": "results/ui.log"
+  }
+]

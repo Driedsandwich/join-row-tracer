@@ -8,28 +8,28 @@
   "distinctKeys": 2500,
   "rowsPerKeyPerSide": 4,
   "outputRows": 40000,
-  "joinSeconds": 0.031639248999999994,
-  "explainSeconds": 0.046217786000000004,
-  "totalSeconds": 0.07785703499999999,
+  "joinSeconds": 0.030155782000000003,
+  "explainSeconds": 0.03976790999999999,
+  "totalSeconds": 0.06992369199999998,
   "memory": {
     "baseline": {
-      "heapUsedMiB": 7.753,
-      "rssMiB": 68.625,
+      "heapUsedMiB": 7.754,
+      "rssMiB": 67.035,
       "externalMiB": 2.242
     },
     "afterJoin": {
-      "heapUsedMiB": 16.282,
-      "rssMiB": 80.453,
+      "heapUsedMiB": 18.5,
+      "rssMiB": 80.195,
       "externalMiB": 2.242
     },
     "afterExplain": {
-      "heapUsedMiB": 27.682,
-      "rssMiB": 100.078,
+      "heapUsedMiB": 27.466,
+      "rssMiB": 90.309,
       "externalMiB": 2.242
     },
-    "retainedHeapDeltaMiB": 19.93,
-    "rssDeltaMiB": 31.453,
-    "processLifetimePeakRssMiB": 100.078125
+    "retainedHeapDeltaMiB": 19.712,
+    "rssDeltaMiB": 23.273,
+    "processLifetimePeakRssMiB": 90.68359375
   },
   "method": "One cold run, inputs already allocated, join and explain measured separately with index construction included in each. Both results remain live. Memory snapshots are not operation-specific peaks; maxRSS covers the whole Node process."
 }

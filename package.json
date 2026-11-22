@@ -12,7 +12,9 @@
     "test:oracle": "node test/oracle.mjs",
     "test:browser": "node test/browser.mjs",
     "bench": "node --expose-gc test/benchmark.mjs",
-    "serve": "node server.mjs"
+    "serve": "node server.mjs",
+    "test:ui": "node test/ui.mjs",
+    "test:sample": "node test/sample.mjs"
   },
   "dependencies": {
     "papaparse": "5.7.1"

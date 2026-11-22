@@ -25,7 +25,7 @@ try {
   });
   page.on('pageerror', error => pageErrors.push(error.message));
   const start = performance.now();
-  await page.goto(origin);
+  await page.goto(origin + '/web/core.html');
   await page.locator('#left-file').setInputFiles(fileURLToPath(new URL('../fixtures/equipment.csv', import.meta.url)));
   await page.locator('#right-file').setInputFiles(fileURLToPath(new URL('../fixtures/usage.csv', import.meta.url)));
   const clickStart = performance.now();

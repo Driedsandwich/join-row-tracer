@@ -1,0 +1,76 @@
+{
+  "status": "passed",
+  "unchangedFiles": 14,
+  "files": [
+    {
+      "file": "src/join.mjs",
+      "unchanged": true,
+      "sha256": "ec1cec7dd01dcc32b043fc48a52bec89fcaa3040a4dfbb2e43e84e17b8981e2f"
+    },
+    {
+      "file": "src/normalize.mjs",
+      "unchanged": true,
+      "sha256": "735c4e21cc31096d82b3422b636bff0bae132c6783649bfa2df1755209eafd9e"
+    },
+    {
+      "file": "src/table.mjs",
+      "unchanged": true,
+      "sha256": "9c05d073c1d8395669bdb28f1f03a55b20802a0dcceee8ed14e46edec9328c28"
+    },
+    {
+      "file": "src/repair.mjs",
+      "unchanged": true,
+      "sha256": "12cdecd29dd6f6d6431b571868ef5d92ba989a5df39d981259f159baaec2414d"
+    },
+    {
+      "file": "src/index.mjs",
+      "unchanged": true,
+      "sha256": "d70f0423ffd7efb3cab0e2bd0101dee9fcb2929323580f27888cd1adc37c15e9"
+    },
+    {
+      "file": "src/explain.mjs",
+      "unchanged": true,
+      "sha256": "739ce4a07fc752fb75f2e5e3a81b9cf634a5e9195c7ddf6bd118e78584f38251"
+    },
+    {
+      "file": "src/csv.mjs",
+      "unchanged": true,
+      "sha256": "81e086e16b8028c3052d3f39348f5d8db624e81d1ba457165871dfb352c99315"
+    },
+    {
+      "file": "fixtures/usage.csv",
+      "unchanged": true,
+      "sha256": "d53be78ede54111e7038ad5be8504ca8088c8175c84d604fe6bd9e63c3b450b1"
+    },
+    {
+      "file": "fixtures/leading-zero-left.csv",
+      "unchanged": true,
+      "sha256": "f19f2326c4130802ef286d9db1d316866e773e9a9c4abf0b4397bb46c83c2790"
+    },
+    {
+      "file": "fixtures/leading-zero-right.csv",
+      "unchanged": true,
+      "sha256": "92df2ebf4a3b5935a259e054e8b25f800bba2edb1e8451e3f0a5954001062390"
+    },
+    {
+      "file": "fixtures/equipment.csv",
+      "unchanged": true,
+      "sha256": "c4ef402227a8b67546aa9e426cab3050860ffa6735d357567885767a003c6579"
+    },
+    {
+      "file": "cli.mjs",
+      "unchanged": true,
+      "sha256": "f81a10a624ccde4b3e9cdc90106d05e84a14c1b90da61fd05a06b5c9a014c231"
+    },
+    {
+      "file": "test/core.test.mjs",
+      "unchanged": true,
+      "sha256": "eeb1cff7358c1683c2d74be0a84d8b794d6b67f701b34e103adc069b9f349419"
+    },
+    {
+      "file": "package-lock.json",
+      "unchanged": true,
+      "sha256": "3027aeef7164eceaad9085c4e55f06bf68a2eeafb5798ee12b9a00cd958c7cb0"
+    }
+  ]
+}
