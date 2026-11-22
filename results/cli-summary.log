@@ -1,0 +1,60 @@
+{
+  "inputRows": [
+    6,
+    12
+  ],
+  "outputRows": 15,
+  "eq03": {
+    "key": [
+      "EQ-03"
+    ],
+    "leftCount": 2,
+    "rightCount": 3,
+    "outputCount": 6,
+    "leftRows": [
+      3,
+      4
+    ],
+    "rightRows": [
+      7,
+      8,
+      9
+    ],
+    "relationship": "many-to-many",
+    "multiplication": true,
+    "oneToMany": false,
+    "manyToOne": false,
+    "manyToMany": true,
+    "formula": "2 * 3 = 6",
+    "sentence": "Key [\"EQ-03\"]: 2 left rows and 3 right rows produce 6 rows (2 * 3 = 6; many-to-many).",
+    "aggregates": [
+      {
+        "side": "left",
+        "operation": "count",
+        "column": null,
+        "before": 2,
+        "after": 6,
+        "factor": 3,
+        "sourceRows": [
+          3,
+          4
+        ],
+        "sentence": "Key [\"EQ-03\"]: left row count changes from 2 to 6 (3x the original); source left rows [3, 4], opposite rows [7, 8, 9]."
+      },
+      {
+        "side": "right",
+        "operation": "count",
+        "column": null,
+        "before": 3,
+        "after": 6,
+        "factor": 2,
+        "sourceRows": [
+          7,
+          8,
+          9
+        ],
+        "sentence": "Key [\"EQ-03\"]: right row count changes from 3 to 6 (2x the original); source right rows [7, 8, 9], opposite rows [3, 4]."
+      }
+    ]
+  }
+}

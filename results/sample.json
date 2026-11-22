@@ -1,0 +1,78 @@
+{
+  "status": "passed",
+  "inputRows": [
+    6,
+    12
+  ],
+  "outputRows": 15,
+  "perKey": [
+    {
+      "key": [
+        "EQ-01"
+      ],
+      "leftCount": 1,
+      "rightCount": 2,
+      "outputCount": 2
+    },
+    {
+      "key": [
+        "EQ-02"
+      ],
+      "leftCount": 1,
+      "rightCount": 4,
+      "outputCount": 4
+    },
+    {
+      "key": [
+        "EQ-03"
+      ],
+      "leftCount": 2,
+      "rightCount": 3,
+      "outputCount": 6
+    },
+    {
+      "key": [
+        "EQ-04"
+      ],
+      "leftCount": 1,
+      "rightCount": 2,
+      "outputCount": 2
+    },
+    {
+      "key": [
+        "EQ-05"
+      ],
+      "leftCount": 1,
+      "rightCount": 1,
+      "outputCount": 1
+    }
+  ],
+  "eq03": {
+    "before": 3,
+    "after": 6,
+    "factor": 2,
+    "leftSourceRows": [
+      3,
+      4
+    ],
+    "rightSourceRows": [
+      7,
+      8,
+      9
+    ],
+    "sentence": "Key [\"EQ-03\"]: right sum of \"uses\" changes from 3 to 6 (2x the original); source right rows [7, 8, 9], opposite rows [3, 4]."
+  },
+  "deduplication": {
+    "outputBefore": 15,
+    "outputAfter": 12,
+    "eq03UsesAfter": 3,
+    "removedLeftRows": [
+      4
+    ]
+  },
+  "leadingZeros": {
+    "outputBefore": 0,
+    "outputAfter": 2,
+    "suspects": 2
+  }
+}

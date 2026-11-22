@@ -1,0 +1,7 @@
+code,name,location
+EQ-01,Camera,Studio
+EQ-02,Microphone,Studio
+EQ-03,Projector,Room A
+EQ-03,Projector duplicate,Room A
+EQ-04,Tripod,Studio
+EQ-05,Tablet,Library

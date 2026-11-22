@@ -1,0 +1,20 @@
+[
+  {
+    "type": "deduplicate",
+    "side": "left",
+    "columns": [
+      "code"
+    ],
+    "keep": "first",
+    "removedRows": [
+      4
+    ],
+    "retainedRows": [
+      1,
+      2,
+      3,
+      5,
+      6
+    ]
+  }
+]

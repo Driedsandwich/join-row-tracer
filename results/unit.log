@@ -1,0 +1,25 @@
+
+> join-trace-core@0.1.0 test
+> node --test test/core.test.mjs
+
+✔ sample: 6 × 12 inputs, 15 outputs; EQ-03 counts and sum 3 → 6 with exact source pairs (3.900291ms)
+✔ inner drops left-only; left join retains it and exposes both unmatched sides (0.531639ms)
+✔ composite and differently named keys; delimiter-safe typed equality; input ordering (0.377281ms)
+✔ all formatting suspicions, composed rules, and explicit normalization (1.422718ms)
+✔ suspect counterpart may already match another source row (0.216545ms)
+✔ leading-zero fixtures: 0 → 2; raw export preserves zeros (6.789804ms)
+✔ dedup first, last, selected row: 15 → 12; EQ-03 6 → 3; original provenance survives (6.429498ms)
+✔ reselecting a composite key corrects accidental cross-product (0.356561ms)
+✔ CSV quoting, multiline records, BOM, empty values, Unicode and round trip (1.76063ms)
+✔ empty tables, invalid keys, limits and invalid numeric metrics fail clearly (0.647512ms)
+✔ zero sum has no invented ratio; removed rows have 0x; negative sums remain numeric (0.27053ms)
+✔ special header names and optional spreadsheet formula escaping (0.359534ms)
+✔ CLI JSON uses the same engine and rejects malformed options (116.67906ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 207.514049

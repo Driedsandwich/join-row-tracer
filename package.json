@@ -1,0 +1,23 @@
+{
+  "name": "join-trace-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local CSV join provenance, deterministic explanations, and repair previews",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/core.test.mjs",
+    "test:oracle": "node test/oracle.mjs",
+    "test:browser": "node test/browser.mjs",
+    "bench": "node --expose-gc test/benchmark.mjs",
+    "serve": "node server.mjs"
+  },
+  "dependencies": {
+    "papaparse": "5.7.1"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

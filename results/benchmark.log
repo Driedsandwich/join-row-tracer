@@ -1,0 +1,39 @@
+
+> join-trace-core@0.1.0 bench
+> node --expose-gc test/benchmark.mjs
+
+{
+  "status": "passed",
+  "node": "v26.13.0",
+  "platform": "linux/x64",
+  "cpu": "Intel(R) N100",
+  "leftRows": 10000,
+  "rightRows": 10000,
+  "distinctKeys": 2500,
+  "rowsPerKeyPerSide": 4,
+  "outputRows": 40000,
+  "joinSeconds": 0.031639248999999994,
+  "explainSeconds": 0.046217786000000004,
+  "totalSeconds": 0.07785703499999999,
+  "memory": {
+    "baseline": {
+      "heapUsedMiB": 7.753,
+      "rssMiB": 68.625,
+      "externalMiB": 2.242
+    },
+    "afterJoin": {
+      "heapUsedMiB": 16.282,
+      "rssMiB": 80.453,
+      "externalMiB": 2.242
+    },
+    "afterExplain": {
+      "heapUsedMiB": 27.682,
+      "rssMiB": 100.078,
+      "externalMiB": 2.242
+    },
+    "retainedHeapDeltaMiB": 19.93,
+    "rssDeltaMiB": 31.453,
+    "processLifetimePeakRssMiB": 100.078125
+  },
+  "method": "One cold run, inputs already allocated, join and explain measured separately with index construction included in each. Both results remain live. Memory snapshots are not operation-specific peaks; maxRSS covers the whole Node process."
+}

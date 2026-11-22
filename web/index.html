@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join trace — core test page</title>
+<script type="importmap">{"imports":{"papaparse":"/web/papa-shim.mjs"}}</script>
+<script src="/node_modules/papaparse/papaparse.min.js"></script>
+<script type="module" src="/web/main.mjs"></script>
+<h1>Join trace: core test page</h1>
+<p>Choose two local CSV files. Processing stays in this browser. Rows are numbered from 1 after the header.</p>
+<p><label>Left CSV <input id="left-file" type="file" accept=".csv,text/csv"></label></p>
+<p><label>Right CSV <input id="right-file" type="file" accept=".csv,text/csv"></label></p>
+<p><label>Key columns (comma separated) <input id="keys" value="code"></label></p>
+<p><label>Join <select id="how"><option value="inner">Inner</option><option value="left">Left</option></select></label></p>
+<button id="run" type="button">Explain join</button>
+<p id="status" role="status">Choose files to begin.</p>
+<p>Output rows: <output id="output-count">—</output></p>
+<p>EQ-03 usage count after join: <output id="eq03-count">—</output></p>
+<details><summary>Deterministic explanation and source rows</summary><pre id="report"></pre></details>
+<p><label>Deduplicate left: keep <select id="keep"><option value="first">First row</option><option value="last">Last row</option></select></label>
+<button id="repair" type="button" disabled>Preview deduplication</button></p>
+<p id="repair-status" role="status"></p>
+<button id="download" type="button" disabled>Download repaired left CSV</button>
+</html>

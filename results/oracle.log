@@ -1,0 +1,22 @@
+
+> join-trace-core@0.1.0 test:oracle
+> node test/oracle.mjs
+
+{
+  "status": "passed",
+  "seed": 1971122,
+  "generatedTablePairs": 64,
+  "modes": [
+    "inner",
+    "left"
+  ],
+  "totalComparisons": 128,
+  "rowCountMatches": 128,
+  "provenanceAndIndicatorMatches": 128,
+  "groupbyMatches": 128,
+  "distinctKeyGroupsCompared": 2074,
+  "unmatchedMatches": 128,
+  "python": "3.12.16",
+  "pandas": "2.3.3",
+  "failures": []
+}

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "how": "inner",
+  "keys": {
+    "left": [
+      "code"
+    ],
+    "right": [
+      "code"
+    ]
+  },
+  "counts": {
+    "leftInput": 6,
+    "rightInput": 12,
+    "output": 15,
+    "leftMatched": 6,
+    "rightMatched": 12,
+    "leftUnmatched": 0,
+    "rightUnmatched": 0,
+    "outputMinusLeft": 9,
+    "outputPerLeft": 2.5
+  },
+  "rowNumberConvention": "1-based logical data record, excluding header; preserved through repairs",
+  "equality": "Exact typed tuple equality; null matches null; CSV cells are strings",
+  "groups": [
+    {
+      "key": [
+        "EQ-01"
+      ],
+      "leftCount": 1,
+      "rightCount": 2,
+      "outputCount": 2,
+      "leftRows": [
+        1
+      ],
+      "rightRows": [
+        1,
+        2
+      ],
+      "relationship": "one-to-many",
+      "multiplication": true,
+      "oneToMany": true,
+      "manyToOne": false,
+      "manyToMany": false,
+      "formula": "1 * 2 = 2",
+      "sentence": "Key [\"EQ-01\"]: 1 left rows and 2 right rows produce 2 rows (1 * 2 = 2; one-to-many).",
+      "aggregates": [
+        {
+          "side": "left",
+          "operation": "count",
+          "column": null,
+          "before": 1,
+          "after": 2,
+          "factor": 2,
+          "sourceRows": [
+            1
+          ],
+          "sentence": "Key [\"EQ-01\"]: left row count changes from 1 to 2 (2x the original); source left rows [1], opposite rows [1, 2]."
+        },
+        {
+          "side": "right",
+          "operation": "count",
+          "column": null,
+          "before": 2,
+          "after": 2,
+          "factor": 1,
+          "sourceRows": [
+            1,
+            2
+          ],
+          "sentence": "Key [\"EQ-01\"]: right row count changes from 2 to 2 (1x the original); source right rows [1, 2], opposite rows [1]."
+        },
+        {
+          "side": "right",
+          "operation": "sum",
+          "column": "uses",
+          "before": 2,
+          "after": 2,
+          "factor": 1,
+          "sourceRows": [
+            1,
+            2
+          ],
+          "sentence": "Key [\"EQ-01\"]: right sum of \"uses\" changes from 2 to 2 (1x the original); source right rows [1, 2], opposite rows [1]."
+        }
+      ]
+    },
+    {
+      "key": [
+        "EQ-02"
+      ],
+      "leftCount": 1,
+      "rightCount": 4,
+      "outputCount": 4,
+      "leftRows": [
+        2
+      ],
+      "rightRows": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "relationship": "one-to-many",
+      "multiplication": true,
+      "oneToMany": true,
+      "manyToOne": false,
+      "manyToMany": false,
+      "formula": "1 * 4 = 4",
+      "sentence": "Key [\"EQ-02\"]: 1 left rows and 4 right rows produce 4 rows (1 * 4 = 4; one-to-many).",
+      "aggregates": [
+        {
+          "side": "left",
+          "operation": "count",
+          "column": null,
+          "before": 1,
+          "after": 4,
+          "factor": 4,
+          "sourceRows": [
+            2
+          ],
+          "sentence": "Key [\"EQ-02\"]: left row count changes from 1 to 4 (4x the original); source left rows [2], opposite rows [3, 4, 5, 6]."
+        },
+        {
+          "side": "right",
+          "operation": "count",
+          "column": null,
+          "before": 4,
+          "after": 4,
+          "factor": 1,
+          "sourceRows": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "sentence": "Key [\"EQ-02\"]: right row count changes from 4 to 4 (1x the original); source right rows [3, 4, 5, 6], opposite rows [2]."
+        },
+        {
+          "side": "right",
+          "operation": "sum",
+          "column": "uses",
+          "before": 4,
+          "after": 4,
+          "factor": 1,
+          "sourceRows": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "sentence": "Key [\"EQ-02\"]: right sum of \"uses\" changes from 4 to 4 (1x the original); source right rows [3, 4, 5, 6], opposite rows [2]."
+        }
+      ]
+    },
+    {
+      "key": [
+        "EQ-03"
+      ],
+      "leftCount": 2,
+      "rightCount": 3,
+      "outputCount": 6,
+      "leftRows": [
+        3,
+        4
+      ],
+      "rightRows": [
+        7,
+        8,
+        9
+      ],
+      "relationship": "many-to-many",
+      "multiplication": true,
+      "oneToMany": false,
+      "manyToOne": false,
+      "manyToMany": true,
+      "formula": "2 * 3 = 6",
+      "sentence": "Key [\"EQ-03\"]: 2 left rows and 3 right rows produce 6 rows (2 * 3 = 6; many-to-many).",
+      "aggregates": [
+        {
+          "side": "left",
+          "operation": "count",
+          "column": null,
+          "before": 2,
+          "after": 6,
+          "factor": 3,
+          "sourceRows": [
+            3,
+            4
+          ],
+          "sentence": "Key [\"EQ-03\"]: left row count changes from 2 to 6 (3x the original); source left rows [3, 4], opposite rows [7, 8, 9]."
+        },
+        {
+          "side": "right",
+          "operation": "count",
+          "column": null,
+          "before": 3,
+          "after": 6,
+          "factor": 2,
+          "sourceRows": [
+            7,
+            8,
+            9
+          ],
+          "sentence": "Key [\"EQ-03\"]: right row count changes from 3 to 6 (2x the original); source right rows [7, 8, 9], opposite rows [3, 4]."
+        },
+        {
+          "side": "right",
+          "operation": "sum",
+          "column": "uses",
+          "before": 3,
+          "after": 6,
+          "factor": 2,
+          "sourceRows": [
+            7,
+            8,
+            9
+          ],
+          "sentence": "Key [\"EQ-03\"]: right sum of \"uses\" changes from 3 to 6 (2x the original); source right rows [7, 8, 9], opposite rows [3, 4]."
+        }
+      ]
+    },
+    {
+      "key": [
+        "EQ-04"
+      ],
+      "leftCount": 1,
+      "rightCount": 2,
+      "outputCount": 2,
+      "leftRows": [
+        5
+      ],
+      "rightRows": [
+        10,
+        11
+      ],
+      "relationship": "one-to-many",
+      "multiplication": true,
+      "oneToMany": true,
+      "manyToOne": false,
+      "manyToMany": false,
+      "formula": "1 * 2 = 2",
+      "sentence": "Key [\"EQ-04\"]: 1 left rows and 2 right rows produce 2 rows (1 * 2 = 2; one-to-many).",
+      "aggregates": [
+        {
+          "side": "left",
+          "operation": "count",
+          "column": null,
+          "before": 1,
+          "after": 2,
+          "factor": 2,
+          "sourceRows": [
+            5
+          ],
+          "sentence": "Key [\"EQ-04\"]: left row count changes from 1 to 2 (2x the original); source left rows [5], opposite rows [10, 11]."
+        },
+        {
+          "side": "right",
+          "operation": "count",
+          "column": null,
+          "before": 2,
+          "after": 2,
+          "factor": 1,
+          "sourceRows": [
+            10,
+            11
+          ],
+          "sentence": "Key [\"EQ-04\"]: right row count changes from 2 to 2 (1x the original); source right rows [10, 11], opposite rows [5]."
+        },
+        {
+          "side": "right",
+          "operation": "sum",
+          "column": "uses",
+          "before": 2,
+          "after": 2,
+          "factor": 1,
+          "sourceRows": [
+            10,
+            11
+          ],
+          "sentence": "Key [\"EQ-04\"]: right sum of \"uses\" changes from 2 to 2 (1x the original); source right rows [10, 11], opposite rows [5]."
+        }
+      ]
+    },
+    {
+      "key": [
+        "EQ-05"
+      ],
+      "leftCount": 1,
+      "rightCount": 1,
+      "outputCount": 1,
+      "leftRows": [
+        6
+      ],
+      "rightRows": [
+        12
+      ],
+      "relationship": "one-to-one",
+      "multiplication": false,
+      "oneToMany": false,
+      "manyToOne": false,
+      "manyToMany": false,
+      "formula": "1 * 1 = 1",
+      "sentence": "Key [\"EQ-05\"]: 1 left rows and 1 right rows produce 1 rows (1 * 1 = 1; one-to-one).",
+      "aggregates": [
+        {
+          "side": "left",
+          "operation": "count",
+          "column": null,
+          "before": 1,
+          "after": 1,
+          "factor": 1,
+          "sourceRows": [
+            6
+          ],
+          "sentence": "Key [\"EQ-05\"]: left row count changes from 1 to 1 (1x the original); source left rows [6], opposite rows [12]."
+        },
+        {
+          "side": "right",
+          "operation": "count",
+          "column": null,
+          "before": 1,
+          "after": 1,
+          "factor": 1,
+          "sourceRows": [
+            12
+          ],
+          "sentence": "Key [\"EQ-05\"]: right row count changes from 1 to 1 (1x the original); source right rows [12], opposite rows [6]."
+        },
+        {
+          "side": "right",
+          "operation": "sum",
+          "column": "uses",
+          "before": 1,
+          "after": 1,
+          "factor": 1,
+          "sourceRows": [
+            12
+          ],
+          "sentence": "Key [\"EQ-05\"]: right sum of \"uses\" changes from 1 to 1 (1x the original); source right rows [12], opposite rows [6]."
+        }
+      ]
+    }
+  ],
+  "unmatched": {
+    "left": [],
+    "right": []
+  },
+  "suspicions": {
+    "items": [],
+    "truncated": false,
+    "limit": 200
+  }
+}
