@@ -23,5 +23,5 @@ export function createServer() {
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 4173);
-  createServer().listen(port, '127.0.0.1', () => console.log(`Join Microscope: http://127.0.0.1:${port}`));
+  createServer().listen(port, '127.0.0.1', () => console.log(`CSV join explorer at http://127.0.0.1:${port}`));
 }

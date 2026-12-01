@@ -2,9 +2,16 @@ import { parseCSV, analyze, previewRepair, exportRepair } from '../src/index.mjs
 
 const get = id => document.getElementById(id);
 let current = null, repair = null;
+function setReason(id, message) {
+  get(id).disabled = Boolean(message);
+  const reason = get(`${id}-reason`);
+  reason.hidden = !message;
+  reason.textContent = message;
+}
 function clear() {
   current = null; repair = null;
-  get('repair').disabled = true; get('download').disabled = true;
+  setReason('repair', 'Explain a join first.');
+  setReason('download', 'Preview deduplication first.');
   get('output-count').textContent = '—'; get('eq03-count').textContent = '—';
   get('repair-status').textContent = ''; get('report').textContent = '';
   get('status').textContent = 'Ready to explain.';
@@ -13,7 +20,7 @@ for (const id of ['left-file', 'right-file', 'keys', 'how']) get(id).addEventLis
 get('keys').addEventListener('input', clear);
 
 get('run').addEventListener('click', async () => {
-  clear(); get('run').disabled = true;
+  clear(); setReason('run', 'Wait for the CSVs to load.');
   try {
     const leftFile = get('left-file').files[0], rightFile = get('right-file').files[0];
     if (!leftFile || !rightFile) throw new Error('Choose both CSV files.');
@@ -26,9 +33,9 @@ get('run').addEventListener('click', async () => {
     get('eq03-count').textContent = eq ? String(eq.aggregates.find(a => a.side === 'right').after) : 'n/a';
     get('report').textContent = JSON.stringify(analysis.explanation, null, 2);
     get('status').textContent = 'Complete. Files were read locally.';
-    get('repair').disabled = false;
+    setReason('repair', '');
   } catch (error) { get('status').textContent = `Error: ${error.message}`; }
-  finally { get('run').disabled = false; }
+  finally { setReason('run', ''); }
 });
 
 get('repair').addEventListener('click', () => {
@@ -37,7 +44,7 @@ get('repair').addEventListener('click', () => {
       actions: [{ type: 'deduplicate', side: 'left', keep: get('keep').value }] });
     get('repair-status').textContent = `Output rows: ${repair.impact.outputBefore} → ${repair.impact.outputAfter}`;
     get('report').textContent = JSON.stringify({ impact: repair.impact, audit: repair.audit, after: repair.after.explanation }, null, 2);
-    get('download').disabled = false;
+    setReason('download', '');
   } catch (error) { get('repair-status').textContent = `Error: ${error.message}`; }
 });
 get('download').addEventListener('click', () => {

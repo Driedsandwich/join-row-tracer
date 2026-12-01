@@ -1,18 +1,25 @@
-# Local third-party files
+# Third-party credits
 
-No external font or package source was queried during this implementation.
+## Bundled browser assets
 
-| Files | Version / license evidence | Local source used |
+| Files | Package and version | License and text |
 | --- | --- | --- |
-| `web/fonts/DejaVuSans.ttf`, `DejaVuSans-Bold.ttf`, `DejaVuSansMono.ttf` | Unmodified font files; Bitstream Vera redistribution terms and DejaVu public-domain changes in `web/fonts/LICENSE.txt` | `/usr/share/fonts/truetype/dejavu/`; notices from `/usr/share/doc/fonts-dejavu-core/copyright` |
-| `web/vendor/papaparse.min.js` | Papa Parse 5.7.1, MIT; `web/vendor/LICENSE` | Locally installed copy of the supplied core's pinned dependency |
-| `node_modules/papaparse` | 5.7.1; MIT | Installed from the npm registry at the pinned version |
-| `node_modules/playwright`, `node_modules/playwright-core` | 1.65.1; Apache-2.0 files included in the packages | Same local dependency directory; test-only |
+| `web/vendor/papaparse.min.js` | Papa Parse 5.7.1 | MIT. The full license is next to the bundled script in [web/vendor/LICENSE](web/vendor/LICENSE). |
+| `web/fonts/DejaVuSans.ttf`, `web/fonts/DejaVuSans-Bold.ttf`, `web/fonts/DejaVuSansMono.ttf` | DejaVu Fonts 2.37 | Bitstream Vera Font License and DejaVu public-domain changes. See the `Files: *` section of `web/fonts/LICENSE.txt` in the full repository. |
 
-The Debian notices file includes a separate section for Debian packaging.
-The font binaries use the font license in its `Files: *` section; no font
-binary was modified or renamed. Exact font-version metadata beyond these
-locally supplied files was not externally verified.
+## Installed CLI and test dependencies
 
-The bundled sample is verbatim text from `fixtures/equipment.csv` and
-`fixtures/usage.csv`, not generated illustrative data.
+These packages are installed separately. Their distributions include their license files.
+
+| Package and version | Use | License and text |
+| --- | --- | --- |
+| Papa Parse 5.7.1 | Node CLI and tests | MIT. `node_modules/papaparse/LICENSE`. |
+| Playwright 1.65.1 | Browser tests | Apache License 2.0. `node_modules/playwright/LICENSE`, `NOTICE`, and `ThirdPartyNotices.txt` in that package. |
+| Playwright Core 1.65.1 | Browser tests via Playwright | Apache License 2.0. `node_modules/playwright-core/LICENSE`, `NOTICE`, and `ThirdPartyNotices.txt` in that package. |
+| Chromium Headless Shell 156.0.8078.4 | Browser used for validation | BSD 3-Clause for Chromium, with bundled third-party notices. `LICENSE.headless_shell` in the browser distribution. |
+| pandas 2.3.3 | Python oracle test | BSD 3-Clause. `pandas-2.3.3.dist-info/LICENSE`. |
+| NumPy 2.0.2 | Installed for the pandas oracle | BSD 3-Clause, with bundled notices. `numpy-2.0.2.dist-info/LICENSE.txt`. |
+| python-dateutil 2.9.0.post0 | Installed for the pandas oracle | Apache License 2.0 and BSD 3-Clause. `python_dateutil-2.9.0.post0.dist-info/LICENSE`. |
+| pytz 2025.2 | Installed for the pandas oracle | MIT. `pytz-2025.2.dist-info/LICENSE.txt`. |
+| tzdata 2026.6 | Installed for the pandas oracle | Apache License 2.0. `tzdata-2026.6.dist-info/licenses/LICENSE` and `licenses/LICENSE_APACHE` within that license directory. |
+| six 1.17.0 | Installed for the pandas oracle via python-dateutil | MIT. `six-1.17.0.dist-info/LICENSE`. |

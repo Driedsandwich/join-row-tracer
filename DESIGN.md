@@ -1,4 +1,4 @@
-# Join Microscope — design before implementation
+# Design before implementation
 
 ## Reference structure
 

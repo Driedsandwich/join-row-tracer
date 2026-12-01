@@ -37,3 +37,21 @@
 .count-banner.large-count .count-flow strong{font-size:48px}
 .count-banner.large-count .row-word{font-size:16px;letter-spacing:0}
 @media(max-width:760px){.count-banner.large-count .count-flow strong{font-size:30px}.count-banner.large-count .count-flow{gap:10px}}
+
+.control-reason {
+  color: var(--slate);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.key-strip { align-items: start; }
+.key-strip .join-action { padding-top: calc(12px * 1.55 + 5px); }
+.join-action button { width: 100%; }
+.join-action .control-reason { width: 0; min-width: 100%; }
+.pager { display: flex; flex-wrap: wrap; gap: 8px; }
+.branch .pager { justify-content: center; }
+@media (min-width: 1100px) {
+  body.has-result .join-action { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 760px) {
+  .key-strip .join-action { grid-column: 1 / -1; padding-top: 0; }
+}

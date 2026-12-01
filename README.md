@@ -1,132 +1,158 @@
 # Join Microscope
 
-A local tool for finding out why joining two CSVs adds or loses rows.
-Load files, choose their key columns, join, then press the large result to
-follow a key back to its source records and every matching pair.
+Load two CSVs and see why joining them adds or loses rows. Trace joined rows back to the original records, then remove duplicate equipment keys or choose different keys and export the repaired join.
 
-## Open the prototype
-
-From this directory, run either command. No build or package installation is
-needed to open the app: the parser and fonts are included.
-
-```sh
-npm run serve
-# Open http://127.0.0.1:4173
-```
-
-Or use Python's static server:
-
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-# Open http://127.0.0.1:8000
-```
-
-Stop with Ctrl-C. Serve this directory as the site root. Opening `index.html`
-as a `file://` URL is not supported because the app uses ES modules.
+For students, hackathon teams, and anyone checking a CSV join before using its results.
 
 ## Try it
 
-1. Press **Try the sample — Load both CSVs & join**.
-2. The actual fixtures produce **12 rows → 15 rows**, with **+3 extra rows**.
-3. Press that strip or **EQ-03: +3 rows** to open the cause tree.
-4. EQ-03 has **2 equipment records × 3 usage records = 6 joined rows**.
-   Press **E3**, **E4**, or a pair such as **E4/U8** to read the original cells.
-5. Review the duplicate. Keep the first or last equipment record, then press
-   **Remove duplicate equipment keys**. Keeping the first removes **E4**;
-   the join becomes **12 rows**, with three EQ-03 matches.
-6. Press **Export fixed CSV** to download `joined-fixed.csv`. This contains
-   the joined table and original source record references. **Undo repair**
-   restores the previous input/key choice.
+Live demo: (link added at publish time)
 
-For your files, browse or drop a CSV into each labeled field. Choose a key
-column on each side. Keys can have different column names. Press **Join CSVs**.
-The comparison baseline is always the number of **usage/right** records;
-extra matches and missing usage rows are also reported separately so they
-cannot cancel each other silently.
+1. Press **Try the sample — Load both CSVs & join**. The result shows **12 rows → 15 rows**.
+2. Open **EQ-03: +3 rows**. Select **E4/U8** to read the two original records in that pair.
+3. Close the records, leave **First original record** selected, and press **Remove duplicate equipment keys**. The result returns to **12 rows**.
+4. Press **Export fixed CSV** to download `joined-fixed.csv` with source record numbers.
 
-Matching is exact. The tree highlights possible leading-zero, whitespace and
-case differences without changing values. Inspect the candidate rows, change
-the key, or correct your source CSV and load it again. Choose **All equipment
-rows** to retain unmatched equipment records with empty usage cells.
+For your own files, browse or drop each CSV, choose its key column, and press **Join CSVs**. Choose **All equipment rows** to retain equipment records with no usage match. Use Tab and Shift+Tab to move through controls, Enter or Space to activate buttons, and arrow keys to choose options.
 
-All controls work with Tab and Shift+Tab; use Enter/Space for buttons and
-arrow keys for selects. The result receives focus after a join. Pressing a
-pair moves focus to its source records; **Close records** returns to that pair.
-A visible outline marks focus. Result and error updates have live regions.
+## Run locally
 
-## Data and fonts stay local
+From the repository root, run this command and open `http://127.0.0.1:8000/`.
 
-CSV contents are read into browser memory, not sent to the server. There is
-no account, payment, telemetry, CDN, remote font, model call or upload endpoint.
-The app works offline after its local modules have loaded. This is not an
-installed offline/PWA experience: a fresh reload still needs the local server.
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-Papa Parse 5.7.1 is vendored under `web/vendor/` with its MIT license.
-DejaVu Sans (regular/bold) and DejaVu Sans Mono are self-hosted under
-`web/fonts/` with their Bitstream Vera license and notices. See
-[THIRD_PARTY.md](THIRD_PARTY.md). Export preserves CSV cell text; no automatic
-normalization or formula escaping is applied.
+Publish the repository root on a static host. The browser app loads from a site root or a repository subpath and needs no package installation or build.
 
-## Checks and evidence
+## Command-line interface for AI coding assistants and scripts
 
-This delivery includes the pinned local test dependencies. If re-creating a
-checkout without `node_modules`, install the versions in `package-lock.json`
-using your own available package cache or setup process. No dependency was
-fetched from the network during this implementation.
+With Node.js 20+ and dependencies installed using `npm ci`, run `node cli.mjs explain --json`. Pass a JSON object on stdin with `leftCsv` and `rightCsv` as CSV text and an `options` object. Set `options.keys` to a column name, an array of column names, or an object with separate `left` and `right` arrays. Set `options.how` to `inner` (default) or `left`. The explanation is a JSON object on stdout. Invalid input exits with code 1 and writes a JSON error to stderr.
+
+```sh
+node cli.mjs explain --json <<'JSON'
+{"leftCsv":"code\nEQ-03\nEQ-03\n","rightCsv":"code\nEQ-03\n","options":{"keys":"code"}}
+JSON
+```
+
+This produces the following JSON.
+
+```json
+{
+  "schemaVersion": 1,
+  "how": "inner",
+  "keys": {
+    "left": [
+      "code"
+    ],
+    "right": [
+      "code"
+    ]
+  },
+  "counts": {
+    "leftInput": 2,
+    "rightInput": 1,
+    "output": 2,
+    "leftMatched": 2,
+    "rightMatched": 1,
+    "leftUnmatched": 0,
+    "rightUnmatched": 0,
+    "outputMinusLeft": 0,
+    "outputPerLeft": 1
+  },
+  "rowNumberConvention": "1-based logical data record, excluding header; preserved through repairs",
+  "equality": "Exact typed tuple equality; null matches null; CSV cells are strings",
+  "groups": [
+    {
+      "key": [
+        "EQ-03"
+      ],
+      "leftCount": 2,
+      "rightCount": 1,
+      "outputCount": 2,
+      "leftRows": [
+        1,
+        2
+      ],
+      "rightRows": [
+        1
+      ],
+      "relationship": "many-to-one",
+      "multiplication": true,
+      "oneToMany": false,
+      "manyToOne": true,
+      "manyToMany": false,
+      "formula": "2 * 1 = 2",
+      "sentence": "Key [\"EQ-03\"]: 2 left rows and 1 right rows produce 2 rows (2 * 1 = 2; many-to-one).",
+      "aggregates": [
+        {
+          "side": "left",
+          "operation": "count",
+          "column": null,
+          "before": 2,
+          "after": 2,
+          "factor": 1,
+          "sourceRows": [
+            1,
+            2
+          ],
+          "sentence": "Key [\"EQ-03\"]: left row count changes from 2 to 2 (1x the original); source left rows [1, 2], opposite rows [1]."
+        },
+        {
+          "side": "right",
+          "operation": "count",
+          "column": null,
+          "before": 1,
+          "after": 2,
+          "factor": 2,
+          "sourceRows": [
+            1
+          ],
+          "sentence": "Key [\"EQ-03\"]: right row count changes from 1 to 2 (2x the original); source right rows [1], opposite rows [1, 2]."
+        }
+      ]
+    }
+  ],
+  "unmatched": {
+    "left": [],
+    "right": []
+  },
+  "suspicions": {
+    "items": [],
+    "truncated": false,
+    "limit": 200
+  }
+}
+```
+
+To read CSVs directly from files, use `node cli.mjs explain fixtures/equipment.csv fixtures/usage.csv --key code --json`. This mode also accepts `--how inner|left` and `--sum left:column|right:column`.
+
+## Run the tests
+
+Use Node.js 20+ and Python 3. Install test dependencies with `npm ci` and `npx playwright install chromium`. If Chromium is already installed, you can set `CHROMIUM_PATH` to its executable for the browser commands. The oracle test requires pandas. It uses `python3` by default, or the interpreter specified by `PYTHON`.
 
 ```sh
 npm test
 npm run test:sample
-PYTHON=/path/to/python-with-pandas npm run test:oracle
+npm run test:oracle
+npm run test:browser
+npm run test:ui
+npm run test:static
 npm run bench
-CHROMIUM_PATH=/path/to/chromium npm run test:browser
-CHROMIUM_PATH=/path/to/chromium npm run test:ui
 ```
 
-`CHROMIUM_PATH` can be omitted when Playwright's matching browser is installed.
-`PYTHON` defaults to `python3`; pandas is needed only for the comparison test.
-Neither Python/pandas nor Playwright is an application runtime dependency.
+## What stays on your device
 
-The original 13 unit/CLI tests are unchanged. The original browser assertions
-are retained against the preserved core harness at `/web/core.html`.
-The new UI suite checks the product UI, including keyboard-only sample flows
-at 1440×900 and 390×844, actual CSV downloads, lost rows, formatting suspicions,
-key changes, undo, drag/drop, unsafe-looking text, pagination and large counts.
+The browser reads CSV text, calculates joins and repairs in memory, and generates the download on your device. The host serves the app files. CSVs and results stay in the browser until you export or reload, and repairs leave the original files intact. The CLI reads input and generates its JSON locally. [Third-party credits](THIRD_PARTY.md)
 
-[VALIDATION.md](VALIDATION.md) records commands, exact outcomes and limits.
-[Screen index](files/screens/README.md) lists the screenshots.
-[DESIGN.md](DESIGN.md) and [FLOW.md](FLOW.md) were written before UI code.
-[CHANGELOG.md](CHANGELOG.md) lists changed files and differences from the images.
+## Known limitations
 
-## Structure and current scope
+- The browser accepts UTF-8 CSVs with up to 5 MB and 20,000 data records per input and up to 100,000 joined rows. Joining runs on the main thread.
+- The browser supports one key column per file. Matching is exact, and suggestions for leading zeros, whitespace, or case differences leave the source values as entered.
+- Duplicate removal keeps either the first or last equipment record for each key. Check the source records before choosing which one to keep.
+- Export preserves cell text, including any spreadsheet formulas present in that text.
+- Browser verification covers Chromium. Firefox, Safari, and spoken output from a screen reader are unverified.
 
-| Path | Responsibility |
-| --- | --- |
-| `index.html`, `web/index.html` | Product UI and accessible controls; identical entry documents |
-| `web/style.css` | Responsive layout, self-hosted fonts and focus styles |
-| `web/main.mjs` | Browser state, file reading, tree, record and pair views, repair and export |
-| `web/sample.mjs` | Bundled text of the supplied CSV fixtures; tested byte-for-byte |
-| `src/` | Supplied core, unchanged |
-| `server.mjs` | Static localhost server with restrictive CSP |
-| `web/core.html`, `web/core-main.mjs` | Preserved original browser harness |
-| `test/ui.mjs` | New headless Chromium UI checks and screenshots |
-| `docs/CORE.md` | Supplied API and core behavior reference; historical validation is labeled |
+## Built during LaunchPad Hacks (November 2026)
 
-The screen supports one key column per file. Composite keys and normalization
-remain core APIs; they are not UI controls. Repair removes duplicate equipment
-keys (first or last), across the whole equipment file. The preview lists the
-original record IDs and output count before you apply it. It does not decide
-which record is semantically correct.
-
-Browser limits: 5 MB and 20,000 records per input; at most 100,000 output rows.
-Work is synchronous on the main thread; no worker, progress cancellation or
-streaming is implemented. Source records and larger matching-pair sets are
-paged. Candidate formatting details show the first 30 records per side;
-choose the candidate key in the tree to inspect the rest. The core reports
-at most 200 formatting candidate pairs and the UI labels truncation.
-
-UTF-8 CSV is expected. Repairs change the browser's working result, never the
-original files. Current results are not persisted across reloads.
-Screen-reader announcements and reduced motion are implemented and inspected;
-a real screen-reader user study, Safari and Firefox are unverified.
-Competition and Devpost details are unverified; those pages were not visited.
+The project focuses on inspecting unexpected join counts, following them to source records, and exporting a corrected result.

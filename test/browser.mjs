@@ -26,6 +26,13 @@ try {
   page.on('pageerror', error => pageErrors.push(error.message));
   const start = performance.now();
   await page.goto(origin + '/web/core.html');
+  for (const [buttonId, message] of [['repair', 'Explain a join first.'], ['download', 'Preview deduplication first.']]) {
+    const button = page.locator('#' + buttonId);
+    assert.equal(await button.isDisabled(), true);
+    const reason = page.locator('#' + await button.getAttribute('aria-describedby'));
+    assert.equal(await reason.isVisible(), true);
+    assert.equal(await reason.textContent(), message);
+  }
   await page.locator('#left-file').setInputFiles(fileURLToPath(new URL('../fixtures/equipment.csv', import.meta.url)));
   await page.locator('#right-file').setInputFiles(fileURLToPath(new URL('../fixtures/usage.csv', import.meta.url)));
   const clickStart = performance.now();
@@ -34,9 +41,11 @@ try {
   const end = performance.now();
   const report = JSON.parse(await page.locator('#report').textContent());
   assert.equal(report.counts.output, 15);
+  assert.equal(await page.locator('#repair-reason').isHidden(), true);
   assert.deepEqual(report.groups.find(g => g.key[0] === 'EQ-03').leftRows, [3, 4]);
   await page.locator('#repair').click();
   assert.equal(await page.locator('#repair-status').textContent(), 'Output rows: 15 → 12');
+  assert.equal(await page.locator('#download-reason').isHidden(), true);
   const downloadReady = page.waitForEvent('download');
   await page.locator('#download').click();
   const download = await downloadReady;

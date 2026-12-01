@@ -24,6 +24,23 @@ async function tabTo(page, selector) {
 }
 async function activate(page,selector,key='Enter') { await tabTo(page,selector); await page.keyboard.press(key); }
 async function noOverflow(page) { assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'No horizontal page overflow'); }
+async function disabledReason(page, selector, message) {
+  const control = page.locator(selector);
+  assert.equal(await control.isDisabled(), true);
+  const reason = page.locator(`#${await control.getAttribute('aria-describedby')}`);
+  assert.equal(await reason.isVisible(), true);
+  assert.match(await reason.textContent(), message);
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+    assert.equal(node.properties.find(property => property.name === 'disabled').value.value, true);
+    assert.match(node.description.value, message);
+  } finally {
+    await cdp.detach();
+  }
+}
 async function upload(page,side,text,filename=`${side}.csv`) {
   await page.locator(`#${side}-file`).setInputFiles({name:filename,mimeType:'text/csv',buffer:Buffer.from(text)});
   await page.waitForFunction(side=>!document.getElementById(`${side}-key`).disabled,side);
@@ -120,6 +137,32 @@ try {
     await page.close();
   }
   const page=await context.newPage(); await page.setViewportSize({width:390,height:844});
+  await check('Disabled setup controls identify the missing file or key, then clear their reasons',async()=>{
+    await page.goto(origin);
+    await disabledReason(page, '#left-key', /^Load the equipment CSV first\.$/);
+    await disabledReason(page, '#right-key', /^Load the usage CSV first\.$/);
+    await disabledReason(page, '#run', /^Load both CSVs\.$/);
+    await disabledReason(page, '#download', /Join your files and make a repair/);
+    await upload(page, 'left', sample.left);
+    assert.equal(await page.locator('#left-key-reason').isHidden(), true);
+    await disabledReason(page, '#run', /^Load the usage CSV first\.$/);
+    await upload(page, 'right', sample.right);
+    await disabledReason(page, '#run', /^Choose both keys first\.$/);
+    await page.locator('#right-key').selectOption('code');
+    await disabledReason(page, '#run', /^Choose the equipment key first\.$/);
+    await page.locator('#left-key').selectOption('code');
+    assert.equal(await page.locator('#run').isEnabled(), true);
+    assert.equal(await page.locator('#run-reason').isHidden(), true);
+  });
+  await check('Empty results explain disabled inspection, repair and export',async()=>{
+    await loadPair(page, 'code\n', 'code\n');
+    await activate(page, '#count-banner');
+    await disabledReason(page, '#group-key', /Load CSVs with data rows/);
+    await disabledReason(page, '#keep', /No duplicate equipment keys to remove/);
+    await disabledReason(page, '#repair', /No duplicate equipment keys to remove/);
+    await disabledReason(page, '#download', /Join CSVs with data rows/);
+    await noOverflow(page);
+  });
   await check('Own files: separate key choices, correct readiness, no stale export',async()=>{
     await page.goto(origin); await upload(page,'left',sample.left,'equipment.csv');
     assert.equal(await page.locator('#right-key').isDisabled(),true);
@@ -198,11 +241,15 @@ try {
     assert.equal(await page.locator('#output-count').textContent(),'70');
     await activate(page,'#count-banner');
     assert.equal(await page.locator('.tree-branches [data-side="right"]').count(),30);
+    await disabledReason(page, '[data-branch="right"][data-step="-1"]', /^First page of records\.$/);
+    await disabledReason(page, '#previous-pairs', /^First page of pairs\.$/);
     await activate(page,'[data-branch="right"][data-step="1"]');
     assert.match(await page.locator('.tree-branches').textContent(),/U35/);
+    await disabledReason(page, '[data-branch="right"][data-step="1"]', /^Last page of records\.$/);
     await activate(page,'#next-pairs');
     assert.match(await page.locator('#trace-content').textContent(),/Pairs 31–60 of 70/);
     await activate(page,'#next-pairs');
+    await disabledReason(page, '#next-pairs', /^Last page of pairs\.$/);
     await activate(page,'[aria-label="Inspect pair E2 / U35"]');
     assert.match(await page.locator('#record-detail').textContent(),/U35/);
     await noOverflow(page);

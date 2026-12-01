@@ -2,6 +2,7 @@ import { parseCSV, analyze, previewRepair, exportRepair } from '../src/index.mjs
 import { sample } from './sample.mjs';
 
 const $ = id => document.getElementById(id);
+document.title = `${$('product-name').textContent} — follow every row`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const label = key => key.map(v => v === null ? '(empty)' : String(v) === '' ? '(blank)' : String(v)).join(' / ');
 const id = (side, row) => `${side === 'left' ? 'E' : 'U'}${row}`;
@@ -9,6 +10,7 @@ const name = side => side === 'left' ? 'equipment' : 'usage';
 const plural = (count, singular, multiple = singular + 's') => count === 1 ? singular : multiple;
 const inputs = { left: null, right: null };
 const versions = { left: 0, right: 0 };
+const loading = new Set();
 let current = null, repair = null, lastJoin = null, selected = 0, isSample = false, pairPage = 0, branchPages = { left: 0, right: 0 }, repairUndoOptions = null;
 const options = () => ({ keys: { left: [$('left-key').value], right: [$('right-key').value] }, how: $('how').value, maxOutputRows: 100_000 });
 const say = message => { $('status').textContent = message; };
@@ -19,7 +21,22 @@ const sameOptions = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function syncReady() {
   const both = inputs.left && inputs.right;
   const ready = both && $('left-key').value && $('right-key').value;
+  for (const side of ['left', 'right']) {
+    const reason = $(`${side}-key-reason`);
+    reason.hidden = Boolean(inputs[side]);
+    reason.textContent = inputs[side] ? '' : loading.has(side) ? 'Wait for this CSV to load.' : `Load the ${name(side)} CSV first.`;
+  }
   $('run').disabled = !ready;
+  const reason = $('run-reason');
+  reason.hidden = Boolean(ready);
+  if (ready) reason.textContent = '';
+  else if (loading.size) reason.textContent = 'Wait for the CSV to load.';
+  else if (!inputs.left && !inputs.right) reason.textContent = 'Load both CSVs.';
+  else if (!both) reason.textContent = `Load the ${inputs.left ? 'usage' : 'equipment'} CSV first.`;
+  else {
+    const missing = ['left', 'right'].filter(side => !$(`${side}-key`).value);
+    reason.textContent = `Choose ${missing.length === 2 ? 'both keys' : `the ${name(missing[0])} key`} first.`;
+  }
   $('join-hint').textContent = !both ? 'Load both CSVs, then choose the columns that identify the same item.' : !ready ? 'Choose an equipment key and a usage key to enable Join CSVs.' : 'Ready. Join CSVs to count the matches and trace each source row.';
   $('before-title').textContent = ready ? 'Your files are ready to join.' : 'Your row count starts with a join.';
   $('before-text').textContent = ready ? 'Press Join CSVs. Your current result will appear here.' : both ? 'Choose the key columns above, then press Join CSVs.' : 'Try the sample to see a complete join, or load your own CSVs above.';
@@ -38,22 +55,24 @@ function invalidate({ forget = false } = {}) {
   syncReady();
 }
 function setInput(side, table, filename, key = '') {
+  loading.delete(side);
   inputs[side] = { table, filename };
   $(`${side}-info`).textContent = `${filename} — ${table.rows.length} ${plural(table.rows.length, 'row')}`;
   const select = $(`${side}-key`);
-  select.replaceChildren(new Option('Choose a column', ''));
+  select.replaceChildren(new Option('Choose key', ''));
   for (const column of table.columns) select.add(new Option(column, column));
   select.disabled = false; select.value = key;
 }
 async function loadFile(side, file) {
   if (!file) return;
   const version = ++versions[side];
-  clearError(); invalidate({ forget: true }); isSample = false;
+  clearError(); isSample = false;
+  loading.add(side);
   inputs[side] = null;
   $(`${side}-key`).disabled = true;
   $(`${side}-key`).replaceChildren(new Option('Reading CSV…', ''));
   $(`${side}-info`).textContent = `Reading ${file.name}…`;
-  syncReady();
+  invalidate({ forget: true });
   try {
     if (file.size > 5 * 1024 * 1024) throw new Error('This file is larger than 5 MB. Choose a smaller CSV.');
     const text = await file.text();
@@ -65,8 +84,9 @@ async function loadFile(side, file) {
     say(table.rows.length ? `${file.name} loaded: ${table.rows.length} ${plural(table.rows.length, 'row')}. Choose its key column.` : `${file.name} has headers but no data rows. You can inspect an empty join or choose another CSV.`);
   } catch (error) {
     if (versions[side] !== version) return;
+    loading.delete(side);
     inputs[side] = null;
-    $(`${side}-key`).replaceChildren(new Option(`Load ${name(side)} first`, ''));
+    $(`${side}-key`).replaceChildren(new Option('Choose key', ''));
     $(`${side}-info`).textContent = 'File not loaded. Choose another CSV.';
     syncReady();
     fail(`${file.name} could not be loaded. ${error.message} Choose a CSV with one header row and the same number of cells in each record.`);
@@ -161,13 +181,32 @@ function sourceButton(side, row, key) {
 function bindSourceButtons(container) {
   container.querySelectorAll('[data-row]').forEach(button => button.addEventListener('click', () => showRecords([{ side: button.dataset.side, row: Number(button.dataset.row) }])));
 }
+function pageButton(attributes, text, reasonId, reason) {
+  return `<div><button type="button" ${attributes}${reason ? ` disabled aria-describedby="${reasonId}"` : ''}>${text}</button>${reason ? `<p class="control-reason" id="${reasonId}">${reason}</p>` : ''}</div>`;
+}
+function renderBranch(g, side) {
+  const rows = g[`${side}Rows`];
+  const start = branchPages[side] * 30;
+  const end = Math.min(start + 30, rows.length);
+  const records = `${name(side)} records`;
+  const attributes = `class="source-button" data-branch="${side}"`;
+  return `<div class="branch">
+    <h3>${g[`${side}Count`]} ${name(side)} ${plural(g[`${side}Count`], 'row')}</h3>
+    <div class="source-buttons">${rows.slice(start, end).map(row => sourceButton(side,row,g.key)).join('') || '<p>No matching records</p>'}</div>
+    ${rows.length > 30 ? `<p>Records ${start + 1}–${end} of ${rows.length}</p><div class="pager">
+      ${pageButton(`${attributes} data-step="-1"`, `Previous ${records}`, `previous-${side}-reason`, start === 0 ? 'First page of records.' : '')}
+      ${pageButton(`${attributes} data-step="1"`, `Next ${records}`, `next-${side}-reason`, end === rows.length ? 'Last page of records.' : '')}
+    </div>` : ''}
+  </div>`;
+}
 function renderTree() {
   const report = current.analysis.explanation, g = report.groups[selected];
   $('group-key').value = String(selected);
   $('record-detail').hidden = true;
   if (!g) {
     $('tree-content').innerHTML = '<div class="no-match"><h3>No source records to match.</h3><p>Both CSVs contain headers only. Load CSVs with data rows, then join again.</p></div>';
-    $('group-note').textContent = ''; $('suspicions').hidden = true; return;
+    $('group-note').textContent = 'Load CSVs with data rows to inspect keys.';
+    $('suspicions').hidden = true; return;
   }
   const extra = g.rightCount ? Math.max(g.outputCount - g.rightCount, 0) : 0;
   $('group-note').textContent = `${selected + 1} of ${report.groups.length} keys`;
@@ -176,7 +215,7 @@ function renderTree() {
   const pairs = current.analysis.result.rows.filter(row => leftRows.has(row.provenance.leftRow));
   $('tree-content').innerHTML = `
     <div class="tree-root"><p class="root-delta">${esc(status)}</p><h3><span class="mono">${esc(label(g.key))}</span> <span aria-hidden="true">→</span> ${g.outputCount} joined rows</h3><p>${g.leftCount} × ${g.rightCount || (current.options.how === 'left' && g.leftCount ? 1 : 0)} = ${g.outputCount} joined rows. ${g.rightCount} original usage rows.</p></div>
-    <div class="tree-branches">${['left','right'].map(side => `<div class="branch"><h3>${g[`${side}Count`]} ${name(side)} ${plural(g[`${side}Count`], 'row')}</h3><div class="source-buttons">${g[`${side}Rows`].slice(branchPages[side] * 30, (branchPages[side] + 1) * 30).map(row => sourceButton(side,row,g.key)).join('') || '<p>No matching records</p>'}</div>${g[`${side}Rows`].length > 30 ? `<p>Records ${branchPages[side]*30+1}–${Math.min((branchPages[side]+1)*30,g[`${side}Rows`].length)} of ${g[`${side}Rows`].length}</p><button class="source-button" type="button" data-branch="${side}" data-step="-1" ${branchPages[side]===0?'disabled':''}>Previous ${name(side)} records</button> <button class="source-button" type="button" data-branch="${side}" data-step="1" ${(branchPages[side]+1)*30>=g[`${side}Rows`].length?'disabled':''}>Next ${name(side)} records</button>` : ''}</div>`).join('')}</div>
+    <div class="tree-branches">${['left','right'].map(side => renderBranch(g, side)).join('')}</div>
     <div id="trace-content"></div>`;
   bindSourceButtons($('tree-content'));
   $('tree-content').querySelectorAll('[data-branch]').forEach(button=>button.addEventListener('click',()=>{ branchPages[button.dataset.branch]+=Number(button.dataset.step); renderTree(); $('tree-content').querySelector(`[data-side="${button.dataset.branch}"]`)?.focus(); }));
@@ -196,7 +235,10 @@ function renderPairs(g, pairs) {
   const pageSize = 30, start = pairPage * pageSize;
   const visible = small ? matching : matching.slice(start, start + pageSize);
   const pairButton = (p, index) => `<button type="button" data-pair="${index}" aria-label="Inspect pair ${id('left',p.provenance.leftRow)} / ${id('right',p.provenance.rightRow)}">${id('left',p.provenance.leftRow)}/${id('right',p.provenance.rightRow)}</button>`;
-  region.innerHTML = `<div class="trace"><div><h3>Trace all ${matching.length} matching pairs</h3><p>Every pair becomes a row in the joined CSV.</p><p>Select a pair to read its two original records.</p><p class="matching-pairs">${visible.map(p=>`${id('left',p.provenance.leftRow)}/${id('right',p.provenance.rightRow)}`).join(', ')}</p></div><div class="matrix-region" tabindex="0" role="region" aria-label="Matching pairs">${small ? `<table class="matrix"><caption class="sr-only">Equipment records by usage records</caption><thead><tr><th scope="col">E / U</th>${g.rightRows.map(r=>`<th scope="col">U${r}</th>`).join('')}</tr></thead><tbody>${g.leftRows.map(l=>`<tr><th scope="row">E${l}</th>${g.rightRows.map(r=>{ const index=matching.findIndex(p=>p.provenance.leftRow===l && p.provenance.rightRow===r); return `<td>${pairButton(matching[index],index)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : `<div class="source-buttons">${visible.map((p,i)=>pairButton(p,start+i)).join('')}</div><p>Pairs ${start+1}–${Math.min(start+pageSize,matching.length)} of ${matching.length}</p><button id="previous-pairs" type="button" ${pairPage===0?'disabled':''}>Previous pairs</button> <button id="next-pairs" type="button" ${start+pageSize>=matching.length?'disabled':''}>Next pairs</button>`}</div></div>`;
+  region.innerHTML = `<div class="trace"><div><h3>Trace all ${matching.length} matching pairs</h3><p>Every pair becomes a row in the joined CSV.</p><p>Select a pair to read its two original records.</p><p class="matching-pairs">${visible.map(p=>`${id('left',p.provenance.leftRow)}/${id('right',p.provenance.rightRow)}`).join(', ')}</p></div><div class="matrix-region" tabindex="0" role="region" aria-label="Matching pairs">${small ? `<table class="matrix"><caption class="sr-only">Equipment records by usage records</caption><thead><tr><th scope="col">E / U</th>${g.rightRows.map(r=>`<th scope="col">U${r}</th>`).join('')}</tr></thead><tbody>${g.leftRows.map(l=>`<tr><th scope="row">E${l}</th>${g.rightRows.map(r=>{ const index=matching.findIndex(p=>p.provenance.leftRow===l && p.provenance.rightRow===r); return `<td>${pairButton(matching[index],index)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : `<div class="source-buttons">${visible.map((p,i)=>pairButton(p,start+i)).join('')}</div><p>Pairs ${start+1}–${Math.min(start+pageSize,matching.length)} of ${matching.length}</p><div class="pager">
+      ${pageButton('id="previous-pairs"', 'Previous pairs', 'previous-pairs-reason', start === 0 ? 'First page of pairs.' : '')}
+      ${pageButton('id="next-pairs"', 'Next pairs', 'next-pairs-reason', start + pageSize >= matching.length ? 'Last page of pairs.' : '')}
+    </div>`}</div></div>`;
   region.querySelectorAll('[data-pair]').forEach(button => button.addEventListener('click', () => { const p=matching[Number(button.dataset.pair)].provenance; showRecords([{ side:'left', row:p.leftRow },{ side:'right', row:p.rightRow }]); }));
   for (const [button,increment] of [['previous-pairs',-1],['next-pairs',1]]) if ($(button)) $(button).addEventListener('click',()=>{ pairPage+=increment; renderPairs(g,pairs); $('trace-content').querySelector('[data-pair]').focus(); });
 }
@@ -227,7 +269,8 @@ function repairPreview() {
   return previewRepair(inputs.left.table, inputs.right.table, { ...current.options, actions:[{type:'deduplicate',side:'left',keep:$('keep').value}] });
 }
 function renderRepair() {
-  const duplicates = current.analysis.explanation.groups.some(g=>g.leftCount>1);
+  const groups = current.analysis.explanation.groups;
+  const duplicates = groups.some(g=>g.leftCount>1);
   $('repair-controls').hidden = !!repair;
   $('repair-done').hidden = !repair;
   if (!repair) {
@@ -243,7 +286,13 @@ function renderRepair() {
     $('audit-text').textContent = dedup ? `Removed ${dedup.removedRows.map(r=>`E${r}`).join(', ')}. Kept the ${dedup.keep} record for each equipment key. Original files are unchanged.` : 'Joined again with your new key or row selection. Original files are unchanged.';
   }
   $('download').disabled = !repair;
-  $('export-hint').textContent = repair ? `Downloads ${repair.after.result.rows.length} joined rows with original record references.` : 'Remove duplicate equipment keys or change keys and join again to enable export.';
+  const exportHint = $('export-hint');
+  if (repair) exportHint.textContent = `Downloads ${repair.after.result.rows.length} joined rows with original record references.`;
+  else if (duplicates) exportHint.textContent = 'Remove duplicate equipment keys or change keys and join again to enable export.';
+  else if (inputs.left.table.columns.length > 1 || inputs.right.table.columns.length > 1) {
+    exportHint.textContent = 'Change keys and join again to enable export.';
+  } else if (!groups.length) exportHint.textContent = 'Join CSVs with data rows, then make a repair.';
+  else exportHint.textContent = 'Export requires duplicate keys to remove or another key to join on.';
 }
 $('keep').addEventListener('change', renderRepair);
 $('repair').addEventListener('click', () => {

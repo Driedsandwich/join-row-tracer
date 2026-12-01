@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Join Microscope — follow every row</title>
+  <title>CSV join explorer</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./web/style.css">
   <script type="importmap">{"imports":{"papaparse":"./web/papa-shim.mjs"}}</script>
@@ -15,7 +15,7 @@
 <a class="skip" href="#workspace">Skip to workspace</a>
 <div class="page">
   <header class="masthead">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">⋈</span><h1>Join Microscope</h1></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⋈</span><h1 id="product-name">Join Microscope</h1></div>
     <p class="privacy"><span aria-hidden="true">◉</span> Your data stays on your device.</p>
   </header>
   <main id="workspace">
@@ -32,10 +32,10 @@
       </div>
       <div class="key-strip">
         <div class="step-heading"><span class="step-number">2</span><h2>Choose keys</h2></div>
-        <div class="key-field"><label for="left-key">Equipment key</label><select id="left-key" disabled aria-describedby="join-hint"><option value="">Load equipment first</option></select></div>
-        <div class="key-field"><label for="right-key">Usage key</label><select id="right-key" disabled aria-describedby="join-hint"><option value="">Load usage first</option></select></div>
+        <div class="key-field"><label for="left-key">Equipment key</label><select id="left-key" disabled aria-describedby="left-key-reason"><option value="">Choose key</option></select><p class="control-reason" id="left-key-reason">Load the equipment CSV first.</p></div>
+        <div class="key-field"><label for="right-key">Usage key</label><select id="right-key" disabled aria-describedby="right-key-reason"><option value="">Choose key</option></select><p class="control-reason" id="right-key-reason">Load the usage CSV first.</p></div>
         <div class="key-field mode-field"><label for="how">Keep rows</label><select id="how" aria-describedby="mode-hint"><option value="inner">Matching rows only</option><option value="left">All equipment rows</option></select></div>
-        <button id="run" type="button" class="primary" disabled aria-describedby="join-hint">Join CSVs <span aria-hidden="true">→</span></button>
+        <div class="join-action"><button id="run" type="button" class="primary" disabled aria-describedby="run-reason">Join CSVs <span aria-hidden="true">→</span></button><p class="control-reason" id="run-reason">Load both CSVs.</p></div>
       </div>
       <div class="setup-hints"><p id="join-hint">Load both CSVs, then choose the columns that identify the same item.</p><p id="mode-hint">Only exact key matches are joined.</p></div>
     </section>
@@ -55,7 +55,7 @@
 
     <section id="cause" class="cause" aria-labelledby="cause-title" hidden>
       <div class="section-heading"><div><span class="step-number">3</span><h2 id="cause-title">Cause tree <span>Follow the matches</span></h2></div><button id="collapse" class="quiet" type="button">Collapse tree ↑</button></div>
-      <div class="tree-toolbar"><label for="group-key">Inspect key</label><select id="group-key"></select><span id="group-note"></span></div>
+      <div class="tree-toolbar"><label for="group-key">Inspect key</label><select id="group-key" aria-describedby="group-note"></select><span id="group-note"></span></div>
       <div id="tree-content"></div>
       <section id="suspicions" class="suspicions" aria-label="Possible formatting differences" hidden></section>
       <section id="record-detail" class="record-detail" aria-label="Original source records" tabindex="-1" hidden></section>
@@ -63,7 +63,7 @@
     </section>
 
     <section class="repair-bar" aria-label="Fix and export">
-      <div id="repair-controls" hidden><label for="keep">For duplicate equipment keys, keep</label><select id="keep"><option value="first">First original record</option><option value="last">Last original record</option></select><p id="repair-plan"></p><div class="repair-buttons"><button id="repair" class="primary" type="button">Remove duplicate equipment keys</button><button id="change-key" type="button">Change keys</button></div></div>
+      <div id="repair-controls" hidden><label for="keep">For duplicate equipment keys, keep</label><select id="keep" aria-describedby="repair-plan"><option value="first">First original record</option><option value="last">Last original record</option></select><p id="repair-plan"></p><div class="repair-buttons"><button id="repair" class="primary" type="button" aria-describedby="repair-plan">Remove duplicate equipment keys</button><button id="change-key" type="button">Change keys</button></div></div>
       <div id="repair-done" hidden><strong id="repair-status"></strong><p id="audit-text"></p><button id="undo" type="button">Undo repair</button></div>
       <div class="export-area"><button id="download" type="button" disabled aria-describedby="export-hint">Export fixed CSV <span aria-hidden="true">↓</span></button><p id="export-hint">Join your files and make a repair to enable export.</p></div>
     </section>

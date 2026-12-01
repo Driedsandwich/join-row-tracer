@@ -139,3 +139,25 @@ test('CLI JSON uses the same engine and rejects malformed options', () => {
   const bad = spawnSync(process.execPath, ['cli.mjs', 'explain', 'fixtures/equipment.csv', 'fixtures/usage.csv', '--key'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
   assert.equal(bad.status, 1); assert.equal(bad.stdout, ''); assert.match(bad.stderr, /Missing option/);
 });
+
+test('CLI accepts a JSON request on stdin and returns a JSON report', () => {
+  const stdin = input => spawnSync(process.execPath, ['cli.mjs', 'explain', '--json'], {
+    input, encoding: 'utf8', cwd: new URL('..', import.meta.url)
+  });
+  const leftCsv = 'code\nx\nx\n';
+  const rightCsv = 'id\nx\n';
+  const options = { keys: { left: ['code'], right: ['id'] }, how: 'left' };
+  const result = stdin(JSON.stringify({ leftCsv, rightCsv, options }));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout), explain(parseCSV(leftCsv), parseCSV(rightCsv), options));
+  for (const [input, message] of [
+    ['{', 'Standard input must contain valid JSON'],
+    [JSON.stringify({ leftCsv, rightCsv }), 'JSON input requires leftCsv and rightCsv strings and an options object']
+  ]) {
+    const failure = stdin(input);
+    assert.equal(failure.status, 1);
+    assert.equal(failure.stdout, '');
+    assert.deepEqual(JSON.parse(failure.stderr), { error: message });
+  }
+});

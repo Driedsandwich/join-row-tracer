@@ -1,0 +1,20 @@
+Display name (literal)
+index.html:18          Page heading and source used for the browser tab title
+README.md:1            Public README heading
+
+Browser tab title
+index.html:7           Generic title before the browser module runs
+web/main.mjs:5         Builds the tab title from the heading
+web/index.html:7       Generic title for the legacy entry while it redirects
+
+Package name (lowercase, hyphenated)
+package.json:2         npm package name
+package-lock.json:2    Lockfile package name
+package-lock.json:8    Lockfile root package name
+
+Previous development package name in historical test logs
+results/benchmark.log:2
+results/oracle.log:2
+results/sample.log:2
+results/ui.log:2
+results/unit.log:2

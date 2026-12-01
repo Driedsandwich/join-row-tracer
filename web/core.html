@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Join trace — core test page</title>
+<link rel="icon" href="data:,">
 <script type="importmap">{"imports":{"papaparse":"./papa-shim.mjs"}}</script>
 <script src="./vendor/papaparse.min.js"></script>
 <script type="module" src="./core-main.mjs"></script>
@@ -12,13 +13,16 @@
 <p><label>Right CSV <input id="right-file" type="file" accept=".csv,text/csv"></label></p>
 <p><label>Key columns (comma separated) <input id="keys" value="code"></label></p>
 <p><label>Join <select id="how"><option value="inner">Inner</option><option value="left">Left</option></select></label></p>
-<button id="run" type="button">Explain join</button>
+<button id="run" type="button" aria-describedby="run-reason">Explain join</button>
+<span id="run-reason" hidden></span>
 <p id="status" role="status">Choose files to begin.</p>
 <p>Output rows: <output id="output-count">—</output></p>
 <p>EQ-03 usage count after join: <output id="eq03-count">—</output></p>
 <details><summary>Deterministic explanation and source rows</summary><pre id="report"></pre></details>
 <p><label>Deduplicate left: keep <select id="keep"><option value="first">First row</option><option value="last">Last row</option></select></label>
-<button id="repair" type="button" disabled>Preview deduplication</button></p>
+<button id="repair" type="button" disabled aria-describedby="repair-reason">Preview deduplication</button>
+<span id="repair-reason">Explain a join first.</span></p>
 <p id="repair-status" role="status"></p>
-<button id="download" type="button" disabled>Download repaired left CSV</button>
+<button id="download" type="button" disabled aria-describedby="download-reason">Download repaired left CSV</button>
+<span id="download-reason">Preview deduplication first.</span>
 </html>

@@ -1,5 +1,5 @@
 {
-  "name": "join-trace-core",
+  "name": "join-microscope",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,12 +14,14 @@
     "bench": "node --expose-gc test/benchmark.mjs",
     "serve": "node server.mjs",
     "test:ui": "node test/ui.mjs",
-    "test:sample": "node test/sample.mjs"
+    "test:sample": "node test/sample.mjs",
+    "test:static": "node test/static.mjs"
   },
   "dependencies": {
     "papaparse": "5.7.1"
   },
   "devDependencies": {
     "playwright": "1.65.1"
-  }
+  },
+  "license": "MIT"
 }
