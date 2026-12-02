@@ -1,4 +1,4 @@
-# Join Microscope
+# Join Row Tracer
 
 Load two CSVs and see why joining them adds or loses rows. Trace joined rows back to the original records, then remove duplicate equipment keys or choose different keys and export the repaired join.
 
