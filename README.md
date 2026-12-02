@@ -6,7 +6,7 @@ For students, hackathon teams, and anyone checking a CSV join before using its r
 
 ## Try it
 
-Live demo: (link added at publish time)
+Live demo: https://driedsandwich.github.io/join-row-tracer/
 
 1. Press **Try the sample — Load both CSVs & join**. The result shows **12 rows → 15 rows**.
 2. Open **EQ-03: +3 rows**. Select **E4/U8** to read the two original records in that pair.
