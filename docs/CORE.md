@@ -1,6 +1,6 @@
 > Supplied core documentation, preserved as a baseline reference.
 > The prototype now adds a visual UI. Historical timings and limitations below
-> describe the supplied core delivery; see ../VALIDATION.md for this run.
+> describe the supplied core delivery; see ../results/ for the recorded logs and ../README.md for known limitations.
 > Shell commands are relative to the repository root.
 
 Join Trace Core
