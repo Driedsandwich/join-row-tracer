@@ -33,4 +33,4 @@
 | No invented sample arithmetic | Bundled fixture text validated against source CSVs | Covered |
 
 All required states are accounted for before building the UI.
-Execution evidence and any remaining limits go in `VALIDATION.md`.
+Execution evidence is in `results/`; known limitations are in [README.md](README.md#known-limitations).
