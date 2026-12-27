@@ -15,6 +15,8 @@ Live demo: https://driedsandwich.github.io/join-row-tracer/
 
 For your own files, browse or drop each CSV, choose its key column, and press **Join CSVs**. Choose **All equipment rows** to retain equipment records with no usage match. Use Tab and Shift+Tab to move through controls, Enter or Space to activate buttons, and arrow keys to choose options.
 
+After a repair, pressing **Join CSVs** again without changing the files, keys, or row selection keeps the repaired result. Press **Undo repair** to restore the previous join. For a key change, the repair summary compares the new row count with the count that **Undo repair** restores.
+
 ## Run locally
 
 From the repository root, run this command and open `http://127.0.0.1:8000/`.
@@ -124,6 +126,8 @@ This produces the following JSON.
   }
 }
 ```
+
+A group's `formula` uses its left and right record counts. If a left join keeps unmatched left records, the right-side multiplier is one because each left record is kept once.
 
 To read CSVs directly from files, use `node cli.mjs explain fixtures/equipment.csv fixtures/usage.csv --key code --json`. This mode also accepts `--how inner|left` and `--sum left:column|right:column`.
 

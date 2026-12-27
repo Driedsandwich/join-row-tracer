@@ -34,6 +34,23 @@ test('inner drops left-only; left join retains it and exposes both unmatched sid
   assert.equal(a.explanation.groups.find(g => g.key[0] === 'c').aggregates[1].after, 0);
 });
 
+test('join formulas use actual right-side counts unless the left join retains an unmatched row', () => {
+  for (const how of ['inner', 'left']) {
+    for (let l = 0; l <= 3; l++) {
+      for (let r = 0; r <= 3; r++) {
+        if (!l && !r) continue;
+        const input = length => table(Array.from({ length }, () => ({ code: 'x' })), ['code']);
+        const { result, explanation } = analyze(input(l), input(r), { keys: 'code', how });
+        const [group] = explanation.groups;
+        const retain = how === 'left' && l > 0 && r === 0;
+        const rightFactor = retain ? 1 : r;
+        assert.equal(group.formula, `${l} * ${rightFactor} = ${result.rows.length}`, `${how}, ${l} left, ${r} right`);
+        if (retain) assert.match(group.sentence, /left join keeps each left row once/i);
+      }
+    }
+  }
+});
+
 test('composite and differently named keys; delimiter-safe typed equality; input ordering', () => {
   const l = [{ a: 'x|y', b: 'z' }, { a: 'x', b: 'y|z' }, { a: 'x|y', b: 'z' }];
   const r = [{ c: 'x', d: 'y|z' }, { c: 'x|y', d: 'z' }];
@@ -103,6 +120,29 @@ test('CSV quoting, multiline records, BOM, empty values, Unicode and round trip'
   assert.throws(() => parseCSV('a,a\nx,y'), /unique/);
   assert.throws(() => parseCSV('a,b\nx'), /expected/);
   assert.throws(() => parseCSV('a,b\nx,"unclosed'), /Invalid CSV/);
+});
+
+test('CRLF CSVs preserve join keys after a long quoted field containing bare CRs', () => {
+  const note = 'line\r'.repeat(220_000);
+  const equipment = parseCSV(`code,note\r\n東京,"${note}"\r\n京都,plain\r\n`);
+  const usage = parseCSV('code\r\n東京\r\n京都\r\n');
+  for (const how of ['inner', 'left']) {
+    const { result, explanation } = analyze(equipment, usage, { keys: 'code', how });
+    assert.deepEqual(result.rows.map(row => row.provenance), [
+      { leftRow: 1, rightRow: 1 }, { leftRow: 2, rightRow: 2 }
+    ], how);
+    assert.deepEqual(explanation.groups.map(group => group.key), [['東京'], ['京都']]);
+    assert.deepEqual(explanation.unmatched, { left: [], right: [] });
+  }
+  assert.equal(equipment.rows[0].values.note, note);
+  for (const newline of ['\n', '\r\n', '\r']) {
+    const csv = `"quoted\nheader",note${newline}A,"a\rb\nc"${newline}`;
+    const parsed = parseCSV(csv);
+    assert.deepEqual(parsed.columns, ['quoted\nheader', 'note']);
+    assert.deepEqual(parsed.rows[0].values, { 'quoted\nheader': 'A', note: 'a\rb\nc' });
+    const literalQuote = parseCSV(`code,no"te${newline}A,plain${newline}`);
+    assert.deepEqual(literalQuote.rows[0].values, { code: 'A', 'no"te': 'plain' });
+  }
 });
 
 test('empty tables, invalid keys, limits and invalid numeric metrics fail clearly', () => {
