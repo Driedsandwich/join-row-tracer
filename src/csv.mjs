@@ -35,9 +35,7 @@ function readRecords(source, delimiter, onRecord) {
   let previousCursor = 0;
   // Preserve a quoted empty record (""), which skipEmptyLines would silently remove.
   // Only physically empty lines and the parser's final trailing-newline record are skipped.
-  return Papa.parse(source, { delimiter, header: false, dynamicTyping: false, skipEmptyLines: false,
-    // The parser's sampled guess can end inside a long quoted cell and count its line breaks.
-    newline: firstRecordEnding(source, delimiter === undefined ? autoSeparators : [delimiter]),
+  return Papa.parse(source, { ...csvDialect(source, delimiter), header: false, dynamicTyping: false, skipEmptyLines: false,
     step({ data, errors, meta }, parser) {
       let start = previousCursor;
       while (start < meta.cursor && (source[start] === '\r' || source[start] === '\n')) start++;
@@ -95,9 +93,20 @@ export function exportRepair(preview, options = {}) {
     joined: joinedToCSV(preview.after.result, left.columns, right.columns, options) };
 }
 
-function firstRecordEnding(source, separators) {
-  let quoted = false, fieldStart = true;
-  for (let i = 0; i < source.length; i++) {
+function csvDialect(source, requested) {
+  if (!source.includes('"')) return { delimiter: requested };
+  const { meta: { delimiter, linebreak } } = Papa.parse(source, { delimiter: requested, preview: 1 });
+  const newline = recordEnding(source, delimiter);
+  // Guess the delimiter again if the sampled newline was wrong.
+  if (newline && newline !== linebreak) return { delimiter: requested, newline };
+  return { delimiter, newline: linebreak };
+}
+
+function recordEnding(source, delimiter) {
+  // Track quoted fields when counting line endings in Papa's sample window.
+  const sampleEnd = 1024 * 1024;
+  let quoted = false, fieldStart = true, newline;
+  for (let i = 0; i < source.length && (i < sampleEnd || !newline); i++) {
     const character = source[i];
     if (quoted) {
       if (character === '"') {
@@ -106,10 +115,15 @@ function firstRecordEnding(source, separators) {
       }
       continue;
     }
-    if (character === '\n') return '\n';
-    if (character === '\r') return source[i + 1] === '\n' ? '\r\n' : '\r';
+    if (character === '\n' || character === '\r') {
+      const ending = character === '\r' && source[i + 1] === '\n' ? '\r\n' : character;
+      // Keep Papa's existing behavior for mixed records, ignoring a trailing CRLF.
+      if (newline && newline !== ending) return ending === '\r\n' && i + 2 === source.length ? newline : undefined;
+      newline = ending;
+      i += ending.length - 1;
+    }
     if (fieldStart && character === '"') quoted = true;
-    fieldStart = separators.includes(character);
+    fieldStart = character === delimiter || character === '\r' || character === '\n';
   }
-  return undefined;
+  return newline;
 }

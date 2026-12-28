@@ -117,6 +117,8 @@ function runJoin({ fromSample = false } = {}) {
   if (!inputs.left || !inputs.right || !$('left-key').value || !$('right-key').value) return;
   const opts = options();
   if (repair && current && sameOptions(current.options, opts)) {
+    const { rightInput, output } = current.analysis.explanation.counts;
+    say(`${rightInput} usage rows → ${output} joined rows. The repair is still applied. Export fixed CSV is ready.`);
     $('count-banner').focus();
     return;
   }
