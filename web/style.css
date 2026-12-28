@@ -11,6 +11,9 @@
 /* The filename above the native picker is authoritative, including bundled samples. */
 .file-copy input,body.has-result .file-copy input{font-size:0;color:transparent}
 .file-copy input::file-selector-button{font-size:12px;color:var(--petrol)}
+.file-copy label.file-delimiter{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;max-width:100%}
+.file-delimiter select{width:auto;min-width:0;font-size:12px;padding-left:8px}
+.file-copy .delimiter-warning:empty{margin:0}
 .status{max-width:none}
 @media(min-width:1100px){
   body.has-result .masthead{padding:14px 0}

@@ -9,8 +9,14 @@
 <script type="module" src="./core-main.mjs"></script>
 <h1>Join trace: core test page</h1>
 <p>Choose two local CSV files. Processing stays in this browser. Rows are numbered from 1 after the header.</p>
-<p><label>Left CSV <input id="left-file" type="file" accept=".csv,text/csv"></label></p>
-<p><label>Right CSV <input id="right-file" type="file" accept=".csv,text/csv"></label></p>
+<p><label>Left CSV <input id="left-file" type="file" accept=".csv,text/csv"></label>
+  <label>Left delimiter <select id="left-delimiter" aria-describedby="left-delimiter-warning">
+    <option value="">Auto</option><option value="comma">Comma</option><option value="tab">Tab</option><option value="pipe">Pipe</option><option value="semicolon">Semicolon</option><option value="record-separator">Record separator</option><option value="unit-separator">Unit separator</option>
+  </select></label> <span id="left-delimiter-warning" role="status"></span></p>
+<p><label>Right CSV <input id="right-file" type="file" accept=".csv,text/csv"></label>
+  <label>Right delimiter <select id="right-delimiter" aria-describedby="right-delimiter-warning">
+    <option value="">Auto</option><option value="comma">Comma</option><option value="tab">Tab</option><option value="pipe">Pipe</option><option value="semicolon">Semicolon</option><option value="record-separator">Record separator</option><option value="unit-separator">Unit separator</option>
+  </select></label> <span id="right-delimiter-warning" role="status"></span></p>
 <p><label>Key columns (comma separated) <input id="keys" value="code"></label></p>
 <p><label>Join <select id="how"><option value="inner">Inner</option><option value="left">Left</option></select></label></p>
 <button id="run" type="button" aria-describedby="run-reason">Explain join</button>

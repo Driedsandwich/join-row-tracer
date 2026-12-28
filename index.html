@@ -27,8 +27,16 @@
     <section class="setup" aria-label="Load CSVs and choose keys">
       <div class="step-heading"><span class="step-number">1</span><h2>Load your files</h2><span class="step-note">Or start with the sample above</span></div>
       <div class="file-grid">
-        <div class="drop-zone" id="left-drop"><div class="file-symbol" aria-hidden="true">↥</div><div class="file-copy"><label for="left-file">Equipment CSV <span class="side-label">Left</span></label><p id="left-info">Drop a CSV here or browse</p><input id="left-file" type="file" accept=".csv,text/csv" aria-describedby="left-info"></div></div>
-        <div class="drop-zone" id="right-drop"><div class="file-symbol" aria-hidden="true">↥</div><div class="file-copy"><label for="right-file">Usage CSV <span class="side-label">Right</span></label><p id="right-info">Drop a CSV here or browse</p><input id="right-file" type="file" accept=".csv,text/csv" aria-describedby="right-info"></div></div>
+        <div class="drop-zone" id="left-drop"><div class="file-symbol" aria-hidden="true">↥</div><div class="file-copy"><label for="left-file">Equipment CSV <span class="side-label">Left</span></label><p id="left-info">Drop a CSV here or browse</p><input id="left-file" type="file" accept=".csv,text/csv" aria-describedby="left-info">
+          <label class="file-delimiter">Delimiter <select id="left-delimiter" aria-label="Equipment delimiter" aria-describedby="left-delimiter-warning">
+            <option value="">Auto</option><option value="comma">Comma</option><option value="tab">Tab</option><option value="pipe">Pipe</option><option value="semicolon">Semicolon</option><option value="record-separator">Record separator</option><option value="unit-separator">Unit separator</option>
+          </select></label><p id="left-delimiter-warning" class="delimiter-warning" role="status"></p>
+        </div></div>
+        <div class="drop-zone" id="right-drop"><div class="file-symbol" aria-hidden="true">↥</div><div class="file-copy"><label for="right-file">Usage CSV <span class="side-label">Right</span></label><p id="right-info">Drop a CSV here or browse</p><input id="right-file" type="file" accept=".csv,text/csv" aria-describedby="right-info">
+          <label class="file-delimiter">Delimiter <select id="right-delimiter" aria-label="Usage delimiter" aria-describedby="right-delimiter-warning">
+            <option value="">Auto</option><option value="comma">Comma</option><option value="tab">Tab</option><option value="pipe">Pipe</option><option value="semicolon">Semicolon</option><option value="record-separator">Record separator</option><option value="unit-separator">Unit separator</option>
+          </select></label><p id="right-delimiter-warning" class="delimiter-warning" role="status"></p>
+        </div></div>
       </div>
       <div class="key-strip">
         <div class="step-heading"><span class="step-number">2</span><h2>Choose keys</h2></div>

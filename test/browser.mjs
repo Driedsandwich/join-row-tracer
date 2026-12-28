@@ -56,12 +56,22 @@ try {
   await context.setOffline(true);
   await page.locator('#run').click();
   await page.waitForFunction(() => document.querySelector('#output-count').textContent === '15');
+  const ambiguous = 'code,note;region;unit\n東京,投影;東;台\n大阪,点検;西;台\n';
+  await page.locator('#left-file').setInputFiles({ name: 'equipment.csv', mimeType: 'text/csv', buffer: Buffer.from(ambiguous) });
+  await page.locator('#right-file').setInputFiles({ name: 'usage.csv', mimeType: 'text/csv', buffer: Buffer.from('code\n東京\n大阪\n') });
+  await page.locator('#run').click();
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('Unknown key column'));
+  assert.match(await page.locator('#left-delimiter-warning').textContent({ timeout: 1000 }), /used semicolon.*delimiter/i);
+  await page.locator('#left-delimiter').selectOption('comma');
+  await page.locator('#run').click();
+  await page.waitForFunction(() => document.getElementById('output-count').textContent === '2');
+  assert.equal(await page.locator('#left-delimiter-warning').textContent(), '');
   assert.deepEqual(externalRequests, []); assert.deepEqual(dataUploadRequests, []); assert.deepEqual(pageErrors, []);
   const summary = { status: 'passed', chromium: browser.version(), executablePath: executablePath ?? 'Playwright default',
     outputRows: report.counts.output, eq03UsageAfter: 6,
     navigationToVerifiedResultSeconds: (end - start) / 1000, clickToVerifiedResultSeconds: (end - clickStart) / 1000,
     timingScope: 'Browser launch excluded. Navigation, loading local modules, selecting both files, clicking and verifying 15 / 6 included. Single run.',
-    repairOutputRows: 12, exportedLeftRows: 5, offlineRecompute: 'passed',
+    repairOutputRows: 12, exportedLeftRows: 5, offlineRecompute: 'passed', delimiterOverrideRows: 2,
     externalRequests, dataUploadRequests, pageErrors, requests };
   await writeFile(new URL('../results/browser.json', import.meta.url), JSON.stringify(summary, null, 2) + '\n');
   console.log(JSON.stringify(summary, null, 2));
