@@ -9,6 +9,7 @@ const id = (side, row) => `${side === 'left' ? 'E' : 'U'}${row}`;
 const name = side => side === 'left' ? 'equipment' : 'usage';
 const plural = (count, singular, multiple = singular + 's') => count === 1 ? singular : multiple;
 const inputs = { left: null, right: null };
+const files = { left: null, right: null };
 const versions = { left: 0, right: 0 };
 const loading = new Set();
 let current = null, repair = null, lastJoin = null, selected = 0, isSample = false, pairPage = 0, branchPages = { left: 0, right: 0 }, repairUndoOptions = null;
@@ -65,8 +66,11 @@ function setInput(side, table, filename, key = '') {
 }
 async function loadFile(side, file) {
   if (!file) return;
+  files[side] = file;
   const version = ++versions[side];
   clearError(); isSample = false;
+  const notice = $(`${side}-delimiter-warning`);
+  notice.textContent = '';
   loading.add(side);
   inputs[side] = null;
   $(`${side}-key`).disabled = true;
@@ -77,9 +81,14 @@ async function loadFile(side, file) {
     if (file.size > 5 * 1024 * 1024) throw new Error('This file is larger than 5 MB. Choose a smaller CSV.');
     const text = await file.text();
     if (versions[side] !== version) return;
-    const table = parseCSV(text);
+    let warning = '';
+    const table = parseCSV(text, {
+      delimiter: $(`${side}-delimiter`).value || undefined,
+      onAmbiguousDelimiter: name => { warning = `Used ${name}. Change Delimiter.`; }
+    });
     if (table.rows.length > 20_000) throw new Error('This file has more than 20,000 rows. Choose a smaller CSV.');
     setInput(side, table, file.name);
+    notice.textContent = warning;
     invalidate({ forget: true });
     say(table.rows.length ? `${file.name} loaded: ${table.rows.length} ${plural(table.rows.length, 'row')}. Choose its key column.` : `${file.name} has headers but no data rows. You can inspect an empty join or choose another CSV.`);
   } catch (error) {
@@ -87,13 +96,14 @@ async function loadFile(side, file) {
     loading.delete(side);
     inputs[side] = null;
     $(`${side}-key`).replaceChildren(new Option('Choose key', ''));
-    $(`${side}-info`).textContent = 'File not loaded. Choose another CSV.';
+    $(`${side}-info`).textContent = 'File not loaded.';
     syncReady();
-    fail(`${file.name} could not be loaded. ${error.message} Choose a CSV with one header row and the same number of cells in each record.`);
+    fail(`${file.name} could not be loaded. ${error.message} Check the delimiter. Choose a CSV with one header row and the same number of cells in each record.`);
   }
 }
 for (const side of ['left', 'right']) {
   $(`${side}-file`).addEventListener('change', event => loadFile(side, event.target.files[0]));
+  $(`${side}-delimiter`).addEventListener('change', () => loadFile(side, files[side]));
   const zone = $(`${side}-drop`);
   zone.addEventListener('dragover', event => { event.preventDefault(); zone.classList.add('dragging'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
@@ -132,7 +142,13 @@ $('run').addEventListener('click', () => runJoin());
 $('sample').addEventListener('click', () => {
   versions.left++; versions.right++;
   invalidate({ forget: true }); clearError(); isSample = true;
-  for (const side of ['left', 'right']) { $(`${side}-file`).value = ''; setInput(side, parseCSV(sample[side]), `${name(side)}.csv`, 'code'); }
+  for (const side of ['left', 'right']) {
+    files[side] = null;
+    $(`${side}-file`).value = '';
+    $(`${side}-delimiter`).value = '';
+    $(`${side}-delimiter-warning`).textContent = '';
+    setInput(side, parseCSV(sample[side]), `${name(side)}.csv`, 'code');
+  }
   $('how').value = 'inner'; syncReady(); runJoin({ fromSample: true });
 });
 function chooseDefault() {

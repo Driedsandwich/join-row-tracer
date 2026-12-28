@@ -333,6 +333,47 @@ try {
       assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width);
     }
   });
+  await check('Delimiter controls keep the auto guess and recover missing keys or a failed import', async()=>{
+    await page.goto(origin);
+    await upload(page, 'left', 'code,note;region;unit\n東京,投影;東;台\n大阪,点検;西;台\n');
+    assert.deepEqual(await page.locator('#left-key option').allTextContents(), ['Choose key', 'code,note', 'region', 'unit']);
+    assert.match(await page.locator('#left-delimiter-warning').textContent({timeout: 1000}), /used semicolon.*delimiter/i);
+    await upload(page, 'right', 'code\tevent\n東京\t貸出\n大阪\t返却');
+    await page.locator('#right-delimiter').selectOption('tab');
+    await page.waitForFunction(()=>!document.getElementById('right-key').disabled);
+    await page.locator('#right-key').selectOption('code');
+    await page.locator('#left-delimiter').selectOption('comma');
+    await page.waitForFunction(()=>[...document.getElementById('left-key').options].some(option=>option.value==='code'));
+    assert.equal(await page.locator('#left-delimiter-warning').textContent(), '');
+    assert.equal(await page.locator('#right-key').inputValue(), 'code');
+    await page.locator('#left-key').selectOption('code');
+    await page.locator('#run').click();
+    assert.equal(await page.locator('#output-count').textContent(), '2');
+
+    await page.locator('#left-delimiter').selectOption('');
+    const source = 'code,note|region|unit\n' + '東京,投影|東|台\n'.repeat(10) + '大阪,点検\n';
+    await page.evaluate(text=>{
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([text], 'pipe.csv', {type: 'text/csv'}));
+      document.getElementById('left-drop').dispatchEvent(new DragEvent('drop', {bubbles: true, dataTransfer: transfer}));
+    }, source);
+    await page.waitForFunction(()=>document.getElementById('error').textContent.includes('record 11'));
+    assert.equal(await page.locator('#download').isDisabled(), true);
+    await page.locator('#left-delimiter').selectOption('comma');
+    await page.waitForFunction(()=>!document.getElementById('left-key').disabled);
+    assert.equal(await page.locator('#error').isHidden(), true);
+    await page.locator('#left-key').selectOption('code');
+    await page.locator('#run').click();
+    assert.equal(await page.locator('#output-count').textContent(), '11');
+    await noOverflow(page);
+
+    await page.locator('#sample').click();
+    for (const side of ['left', 'right']) {
+      assert.equal(await page.locator(`#${side}-delimiter`).inputValue(), '');
+      assert.equal(await page.locator(`#${side}-delimiter-warning`).textContent(), '');
+    }
+    assert.equal(await page.locator('#output-count').textContent(), '15');
+  });
   await check('No external requests, uploads, page errors or console errors',async()=>{
     assert.deepEqual(external,[]); assert.deepEqual(uploads,[]); assert.deepEqual(errors,[]); assert.deepEqual(consoleErrors,[]);
   });

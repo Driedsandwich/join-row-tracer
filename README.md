@@ -15,6 +15,8 @@ Live demo: https://driedsandwich.github.io/join-row-tracer/
 
 For your own files, browse or drop each CSV, choose its key column, and press **Join CSVs**. Choose **All equipment rows** to retain equipment records with no usage match. Use Tab and Shift+Tab to move through controls, Enter or Space to activate buttons, and arrow keys to choose options.
 
+Each file has a **Delimiter** control that starts at **Auto**. If several delimiters give valid but different columns, a notice by the file names the one used. If a key column is missing or a CSV fails to load, choose the delimiter for that file. Changing it reads the same file again so you can select its key.
+
 After a repair, pressing **Join CSVs** again without changing the files, keys, or row selection keeps the repaired result. Press **Undo repair** to restore the previous join. For a key change, the repair summary compares the new row count with the count that **Undo repair** restores.
 
 ## Run locally
@@ -130,6 +132,14 @@ This produces the following JSON.
 A group's `formula` uses its left and right record counts. If a left join keeps unmatched left records, the right-side multiplier is one because each left record is kept once.
 
 To read CSVs directly from files, use `node cli.mjs explain fixtures/equipment.csv fixtures/usage.csv --key code --json`. This mode also accepts `--how inner|left` and `--sum left:column|right:column`.
+
+Set `--left-delimiter` or `--right-delimiter` in file mode, or `options.leftDelimiter` or `options.rightDelimiter` in a stdin request. Each accepts `comma`, `tab`, `pipe`, `semicolon`, `record-separator`, `unit-separator`, or the corresponding character. For example, `--left-delimiter comma --right-delimiter tab` handles files with different delimiters. Omit either option to detect that file's delimiter automatically.
+
+If several delimiters produce valid but different columns, the CLI keeps the automatic choice and writes one notice for that input to stderr. On failure, the JSON error object carries any notices in a `warnings` array. Successful stdout is always the explanation JSON.
+
+## CSV module API
+
+Import `parseCSV` from `src/index.mjs`. Use `parseCSV(text, { delimiter: ',' })` to read only with commas. The option accepts the same names or characters as the CLI. With automatic detection, ambiguity is reported through `console.warn` by default. Pass `{ onAmbiguousDelimiter: name => … }` to handle the notice yourself. The callback receives the name of the delimiter used, and `parseCSV` returns the same table shape.
 
 ## Run the tests
 

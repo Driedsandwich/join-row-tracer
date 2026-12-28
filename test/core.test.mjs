@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as pathJoin } from 'node:path';
 import { table, join, analyze, explain, parseCSV, previewRepair, exportRepair, tableToCSV, joinedToCSV } from '../src/index.mjs';
 
 const fixture = async name => parseCSV(await readFile(new URL(`../fixtures/${name}`, import.meta.url), 'utf8'));
@@ -200,4 +203,121 @@ test('CLI accepts a JSON request on stdin and returns a JSON report', () => {
     assert.equal(failure.stdout, '');
     assert.deepEqual(JSON.parse(failure.stderr), { error: message });
   }
+});
+
+const ambiguousCsv = 'code,note;region;unit\n東京,投影;東;台\n大阪,点検;西;台\n';
+const pipeCsv = 'code,note|region|unit\n' + '東京,投影|東|台\n'.repeat(10) + '大阪,点検\n';
+
+test('CSV delimiter override recovers columns and uses only the requested delimiter', () => {
+  assert.deepEqual(parseCSV(ambiguousCsv, { delimiter: ',' }).rows[0].values, {
+    code: '東京', 'note;region;unit': '投影;東;台'
+  });
+  assert.throws(() => parseCSV(pipeCsv), /record 11: expected 3 fields, got 1/);
+  assert.equal(parseCSV(pipeCsv, { delimiter: 'comma' }).rows.length, 11);
+  assert.throws(() => parseCSV(pipeCsv, { delimiter: 'pipe' }), /record 11: expected 3 fields, got 1/);
+  assert.deepEqual(parseCSV('code;note\n東京;投影', { delimiter: 'comma' }).columns, ['code;note']);
+  assert.throws(() => parseCSV(ambiguousCsv, { delimiter: 'period' }), /delimiter/i);
+  assert.throws(() => parseCSV(ambiguousCsv, { delimiter: null }), /delimiter/i);
+  const multiline = parseCSV('\uFEFF"機材\n番号";備考\r\n001;"一行\r二行;縦|棒"\r\n', { delimiter: 'semicolon' });
+  assert.deepEqual(multiline.rows[0].values, { '機材\n番号': '001', 備考: '一行\r二行;縦|棒' });
+  for (const [name, character] of [['record-separator', '\x1e'], ['unit-separator', '\x1f']]) {
+    const csv = `code${character}note\n東京${character}点検`;
+    assert.deepEqual(parseCSV(csv, { delimiter: name }), parseCSV(csv, { delimiter: character }));
+    assert.deepEqual(parseCSV(csv, { delimiter: name }).columns, ['code', 'note']);
+  }
+});
+
+test('CSV auto detection keeps its chosen columns and reports ambiguity once', () => {
+  const warnings = [];
+  const onAmbiguousDelimiter = delimiter => warnings.push(delimiter);
+  assert.deepEqual(parseCSV(ambiguousCsv, { onAmbiguousDelimiter }).columns, ['code,note', 'region', 'unit']);
+  assert.deepEqual(warnings, ['semicolon']);
+  warnings.length = 0;
+  const sameWidth = 'code,note|kind\n東京,投影|作業\n大阪,点検|行事';
+  assert.deepEqual(parseCSV(sameWidth, { onAmbiguousDelimiter }).columns, ['code', 'note|kind']);
+  assert.deepEqual(warnings, ['comma']);
+  warnings.length = 0;
+  assert.equal(parseCSV('code,note;type\n', { onAmbiguousDelimiter }).rows.length, 0);
+  assert.deepEqual(warnings, ['comma']);
+  warnings.length = 0;
+  const afterBlankLines = '\n'.repeat(10) + 'code;note|type\n東京;投影|作業\n大阪;点検|行事';
+  assert.deepEqual(parseCSV(afterBlankLines, { onAmbiguousDelimiter }).columns, ['code;note|type']);
+  assert.deepEqual(warnings, ['comma']);
+  warnings.length = 0;
+  assert.deepEqual(parseCSV(ambiguousCsv, { delimiter: 'semicolon', onAmbiguousDelimiter }).columns, ['code,note', 'region', 'unit']);
+  assert.deepEqual(warnings, []);
+
+  const script = `import { parseCSV } from './src/index.mjs'; parseCSV(${JSON.stringify(ambiguousCsv)});`;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8', cwd: new URL('..', import.meta.url)
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /^Ambiguous CSV\. Used semicolon\. Set the delimiter option\.\n$/);
+});
+
+test('CSV auto detection ignores absent, quoted, malformed and inconsistent alternatives', () => {
+  const warnings = [];
+  const onAmbiguousDelimiter = delimiter => warnings.push(delimiter);
+  for (const [source, columns, rows] of [
+    ['code;note\n東京;投影\n大阪;点検', ['code', 'note'], 2],
+    ['code\tnote\n東京\t投影\n大阪\t点検', ['code', 'note'], 2],
+    ['code,note\n東京,"投影;東|台"\n大阪,"点検;西|台"\n', ['code', 'note'], 2],
+    ['code,note,area|kind\n東京,投影,東|"unclosed\n大阪,点検,西|行事', ['code', 'note', 'area|kind'], 2],
+    ['code,note,area|role\n' + '東京,投影,東|助手\n'.repeat(14) + '大阪,点検,西', ['code', 'note', 'area|role'], 15],
+    ['code\n\n""\n', ['code'], 1]
+  ]) {
+    const parsed = parseCSV(source, { onAmbiguousDelimiter });
+    assert.deepEqual(parsed.columns, columns);
+    assert.equal(parsed.rows.length, rows);
+  }
+  assert.throws(() => parseCSV('', { onAmbiguousDelimiter }), /nonempty, unique headers/);
+  assert.deepEqual(warnings, []);
+});
+
+test('CLI file delimiters are independent and auto notices leave stdout unchanged', t => {
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'join-row-tracer-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const leftFile = pathJoin(dir, 'equipment.csv'), rightFile = pathJoin(dir, 'usage.csv');
+  writeFileSync(leftFile, ambiguousCsv);
+  writeFileSync(rightFile, 'code\tevent\n東京\t貸出\n大阪\t返却');
+  const run = (key, ...args) => spawnSync(process.execPath, [
+    'cli.mjs', 'explain', leftFile, rightFile, '--key', key, '--json', ...args
+  ], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  const fixed = run('code', '--left-delimiter', 'comma', '--right-delimiter', 'tab');
+  assert.equal(fixed.status, 0, fixed.stderr);
+  assert.equal(fixed.stderr, '');
+  assert.equal(JSON.parse(fixed.stdout).counts.output, 2);
+
+  writeFileSync(rightFile, 'unit\n台\n');
+  const forced = run('unit', '--left-delimiter', 'semicolon');
+  const guessed = run('unit');
+  assert.equal(forced.status, 0, forced.stderr);
+  assert.equal(forced.stderr, '');
+  assert.equal(guessed.status, 0, guessed.stderr);
+  assert.equal(guessed.stdout, forced.stdout);
+  assert.match(guessed.stderr, /^Left CSV: Ambiguous CSV\. Used semicolon\. Set --left-delimiter\.\n$/);
+  const invalid = run('unit', '--right-delimiter', 'period');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(JSON.parse(invalid.stderr).error, /delimiter/i);
+});
+
+test('CLI stdin delimiter options keep JSON errors and point to the relevant option', () => {
+  const run = (keys, delimiters = {}) => spawnSync(process.execPath, ['cli.mjs', 'explain', '--json'], {
+    input: JSON.stringify({ leftCsv: 'code\troom\n東京\t東\n大阪\t西', rightCsv: ambiguousCsv,
+      options: { keys, ...delimiters } }),
+    encoding: 'utf8', cwd: new URL('..', import.meta.url)
+  });
+  const fixed = run('code', { leftDelimiter: 'tab', rightDelimiter: 'comma' });
+  assert.equal(fixed.status, 0, fixed.stderr);
+  assert.equal(fixed.stderr, '');
+  assert.equal(JSON.parse(fixed.stdout).counts.output, 2);
+  const guessed = run('code');
+  assert.equal(guessed.status, 1);
+  assert.equal(guessed.stdout, '');
+  assert.deepEqual(JSON.parse(guessed.stderr), {
+    error: 'Unknown key column: code',
+    warnings: ['Right CSV: Ambiguous CSV. Used semicolon. Set options.rightDelimiter.']
+  });
 });

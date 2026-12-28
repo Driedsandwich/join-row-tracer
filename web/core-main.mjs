@@ -1,7 +1,7 @@
 import { parseCSV, analyze, previewRepair, exportRepair } from '../src/index.mjs';
 
 const get = id => document.getElementById(id);
-let current = null, repair = null;
+let current = null, repair = null, version = 0;
 function setReason(id, message) {
   get(id).disabled = Boolean(message);
   const reason = get(`${id}-reason`);
@@ -9,24 +9,32 @@ function setReason(id, message) {
   reason.textContent = message;
 }
 function clear() {
+  version++;
   current = null; repair = null;
   setReason('repair', 'Explain a join first.');
   setReason('download', 'Preview deduplication first.');
   get('output-count').textContent = '—'; get('eq03-count').textContent = '—';
   get('repair-status').textContent = ''; get('report').textContent = '';
+  get('left-delimiter-warning').textContent = ''; get('right-delimiter-warning').textContent = '';
   get('status').textContent = 'Ready to explain.';
 }
-for (const id of ['left-file', 'right-file', 'keys', 'how']) get(id).addEventListener('change', clear);
+for (const id of ['left-file', 'right-file', 'left-delimiter', 'right-delimiter', 'keys', 'how']) get(id).addEventListener('change', clear);
 get('keys').addEventListener('input', clear);
 
 get('run').addEventListener('click', async () => {
   clear(); setReason('run', 'Wait for the CSVs to load.');
+  const loadVersion = version;
   try {
     const leftFile = get('left-file').files[0], rightFile = get('right-file').files[0];
     if (!leftFile || !rightFile) throw new Error('Choose both CSV files.');
     const options = { keys: get('keys').value.split(',').map(x => x.trim()), how: get('how').value };
     const [l, r] = await Promise.all([leftFile.text(), rightFile.text()]);
-    const left = parseCSV(l), right = parseCSV(r), analysis = analyze(left, right, options);
+    if (version !== loadVersion) return;
+    const [left, right] = [['left', l], ['right', r]].map(([side, text]) => parseCSV(text, {
+      delimiter: get(`${side}-delimiter`).value || undefined,
+      onAmbiguousDelimiter: name => { get(`${side}-delimiter-warning`).textContent = `Ambiguous CSV. Used ${name}. Change delimiter.`; }
+    }));
+    const analysis = analyze(left, right, options);
     current = { left, right, options };
     get('output-count').textContent = String(analysis.result.rows.length);
     const eq = analysis.explanation.groups.find(g => g.key.length === 1 && g.key[0] === 'EQ-03');
@@ -34,7 +42,7 @@ get('run').addEventListener('click', async () => {
     get('report').textContent = JSON.stringify(analysis.explanation, null, 2);
     get('status').textContent = 'Complete. Files were read locally.';
     setReason('repair', '');
-  } catch (error) { get('status').textContent = `Error: ${error.message}`; }
+  } catch (error) { if (version === loadVersion) get('status').textContent = `Error: ${error.message}`; }
   finally { setReason('run', ''); }
 });
 

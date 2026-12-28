@@ -1,28 +1,80 @@
 import Papa from 'papaparse';
 import { table, asTable } from './table.mjs';
 
-export function parseCSV(text) {
+const delimiterNames = new Map([
+  [',', 'comma'], ['\t', 'tab'], ['|', 'pipe'], [';', 'semicolon'],
+  [Papa.RECORD_SEP, 'record-separator'], [Papa.UNIT_SEP, 'unit-separator']
+]);
+const autoSeparators = [...delimiterNames.keys()];
+
+export function parseCSV(text, {
+  delimiter, onAmbiguousDelimiter = name => console.warn(`Ambiguous CSV. Used ${name}. Set the delimiter option.`)
+} = {}) {
   if (typeof text !== 'string') throw new Error('CSV input must be text');
+  const separator = delimiterNames.has(delimiter) ? delimiter : autoSeparators.find(c => delimiterNames.get(c) === delimiter);
+  if (delimiter !== undefined && separator === undefined) {
+    throw new Error(`CSV delimiter must be one of ${[...delimiterNames.values()].join(', ')}`);
+  }
   const source = text.replace(/^\uFEFF/, ''), recordsWithHeader = [], parseErrors = [];
-  let previousCursor = 0;
-  // Preserve a quoted empty record (""), which skipEmptyLines would silently remove.
-  // Only physically empty lines and the parser's final trailing-newline record are skipped.
-  const parsed = Papa.parse(source, { header: false, dynamicTyping: false, skipEmptyLines: false,
-    // The parser's sampled guess can end inside a long quoted cell and count its line breaks.
-    newline: firstRecordEnding(source),
-    step({ data, errors, meta }) {
-      const raw = source.slice(previousCursor, meta.cursor);
-      previousCursor = meta.cursor;
-      parseErrors.push(...errors);
-      if (raw.replace(/[\r\n]/g, '') !== '') recordsWithHeader.push(data);
-    }
+  const parsed = readRecords(source, separator, (data, errors, hasContent) => {
+    parseErrors.push(...errors);
+    if (hasContent) recordsWithHeader.push(data);
   });
   const errors = [...parseErrors, ...parsed.errors].filter(e => e.code !== 'UndetectableDelimiter');
   if (errors.length) throw new Error(`Invalid CSV: ${errors.map(e => e.message).join('; ')}`);
   const [columns, ...records] = recordsWithHeader;
-  if (!columns?.length || columns.some(c => !c) || new Set(columns).size !== columns.length) throw new Error('CSV requires nonempty, unique headers');
+  if (!validHeader(columns)) throw new Error('CSV requires nonempty, unique headers');
   for (const [i, record] of records.entries()) if (record.length !== columns.length) throw new Error(`CSV record ${i + 1}: expected ${columns.length} fields, got ${record.length}`);
+  if (separator === undefined && isAmbiguous(source, parsed.meta.delimiter, columns)) {
+    onAmbiguousDelimiter(delimiterNames.get(parsed.meta.delimiter));
+  }
   return table(records.map(record => Object.fromEntries(columns.map((c, i) => [c, record[i]]))), columns);
+}
+
+function readRecords(source, delimiter, onRecord) {
+  let previousCursor = 0;
+  // Preserve a quoted empty record (""), which skipEmptyLines would silently remove.
+  // Only physically empty lines and the parser's final trailing-newline record are skipped.
+  return Papa.parse(source, { delimiter, header: false, dynamicTyping: false, skipEmptyLines: false,
+    // The parser's sampled guess can end inside a long quoted cell and count its line breaks.
+    newline: firstRecordEnding(source, delimiter === undefined ? autoSeparators : [delimiter]),
+    step({ data, errors, meta }, parser) {
+      let start = previousCursor;
+      while (start < meta.cursor && (source[start] === '\r' || source[start] === '\n')) start++;
+      previousCursor = meta.cursor;
+      onRecord(data, errors, start < meta.cursor, parser);
+    }
+  });
+}
+
+function validHeader(columns) {
+  return columns?.length && columns.every(c => c) && new Set(columns).size === columns.length;
+}
+
+function isAmbiguous(source, chosen, columns) {
+  // A delimiter must actually split the header to count as a candidate.
+  let first = columns.length > 1 ? columns : undefined;
+  for (const delimiter of autoSeparators) {
+    if (delimiter === chosen || !source.includes(delimiter)) continue;
+    const alternative = candidateColumns(source, delimiter);
+    if (!alternative) continue;
+    if (first && (first.length !== alternative.length || first.some((c, i) => c !== alternative[i]))) return true;
+    first = alternative;
+  }
+  return false;
+}
+
+function candidateColumns(source, delimiter) {
+  let columns;
+  // Validate the whole input without retaining another copy of its records.
+  const parsed = readRecords(source, delimiter, (record, errors, hasContent, parser) => {
+    if (errors.length) parser.abort();
+    else if (hasContent) {
+      if (!columns && record.length > 1 && validHeader(record)) columns = record;
+      else if (!columns || record.length !== columns.length) parser.abort();
+    }
+  });
+  if (parsed && !parsed.errors.length) return columns;
 }
 
 export function tableToCSV(input, { escapeFormulae = false } = {}) {
@@ -43,10 +95,8 @@ export function exportRepair(preview, options = {}) {
     joined: joinedToCSV(preview.after.result, left.columns, right.columns, options) };
 }
 
-function firstRecordEnding(source) {
+function firstRecordEnding(source, separators) {
   let quoted = false, fieldStart = true;
-  // Papa's auto-detected separators can all introduce a quoted field.
-  const separators = [',', '\t', '|', ';', Papa.RECORD_SEP, Papa.UNIT_SEP];
   for (let i = 0; i < source.length; i++) {
     const character = source[i];
     if (quoted) {
