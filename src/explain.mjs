@@ -83,11 +83,13 @@ export function explainPlan(plan, options = {}) {
     const relationship = !l ? 'right-only' : !r ? 'left-only' : l === 1 && r === 1 ? 'one-to-one' :
       l === 1 ? 'one-to-many' : r === 1 ? 'many-to-one' : 'many-to-many';
     const multiplication = l > 0 && r > 0 && (l > 1 || r > 1);
-    const formula = l && r ? `${l} * ${r} = ${g.outputCount}` : `${l} * ${plan.how === 'left' && l ? 1 : 0} = ${g.outputCount}`;
+    const retained = l > 0 && r === 0 && plan.how === 'left';
+    const formula = `${l} * ${retained ? 1 : r} = ${g.outputCount}`;
+    const retention = retained ? ' The left join keeps each left row once.' : '';
     groups.push({ key: g.key, leftCount: l, rightCount: r, outputCount: g.outputCount,
       leftRows: g.left.map(x => x.sourceRow), rightRows: g.right.map(x => x.sourceRow),
       relationship, multiplication, oneToMany: l === 1 && r > 1, manyToOne: l > 1 && r === 1, manyToMany: l > 1 && r > 1,
-      formula, sentence: `Key ${JSON.stringify(g.key)}: ${l} left rows and ${r} right rows produce ${g.outputCount} rows (${formula}; ${relationship}).`,
+      formula, sentence: `Key ${JSON.stringify(g.key)}: ${l} left rows and ${r} right rows produce ${g.outputCount} rows (${formula}; ${relationship}).${retention}`,
       aggregates: metrics.map(m => aggregate(g, plan.how, m)) });
     for (const side of ['left', 'right']) {
       if (g[side === 'left' ? 'right' : 'left'].length) continue;

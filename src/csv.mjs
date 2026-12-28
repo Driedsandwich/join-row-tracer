@@ -8,6 +8,8 @@ export function parseCSV(text) {
   // Preserve a quoted empty record (""), which skipEmptyLines would silently remove.
   // Only physically empty lines and the parser's final trailing-newline record are skipped.
   const parsed = Papa.parse(source, { header: false, dynamicTyping: false, skipEmptyLines: false,
+    // The parser's sampled guess can end inside a long quoted cell and count its line breaks.
+    newline: firstRecordEnding(source),
     step({ data, errors, meta }) {
       const raw = source.slice(previousCursor, meta.cursor);
       previousCursor = meta.cursor;
@@ -39,4 +41,25 @@ export function exportRepair(preview, options = {}) {
   const { left, right } = preview.after.tables;
   return { left: tableToCSV(left, options), right: tableToCSV(right, options),
     joined: joinedToCSV(preview.after.result, left.columns, right.columns, options) };
+}
+
+function firstRecordEnding(source) {
+  let quoted = false, fieldStart = true;
+  // Papa's auto-detected separators can all introduce a quoted field.
+  const separators = [',', '\t', '|', ';', Papa.RECORD_SEP, Papa.UNIT_SEP];
+  for (let i = 0; i < source.length; i++) {
+    const character = source[i];
+    if (quoted) {
+      if (character === '"') {
+        if (source[i + 1] === '"') i++;
+        else quoted = false;
+      }
+      continue;
+    }
+    if (character === '\n') return '\n';
+    if (character === '\r') return source[i + 1] === '\n' ? '\r\n' : '\r';
+    if (fieldStart && character === '"') quoted = true;
+    fieldStart = separators.includes(character);
+  }
+  return undefined;
 }

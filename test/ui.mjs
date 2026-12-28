@@ -189,6 +189,27 @@ try {
     await activate(page,'#undo'); assert.equal(await page.locator('#output-count').textContent(),'4');
     assert.equal(await page.locator('#left-key').inputValue(),'code'); assert.equal(await page.locator('#right-key').inputValue(),'code');
   });
+  await check('Joining twice with the same settings preserves the repaired result and export',async()=>{
+    await loadPair(page,'code,unique\nx,1\nx,2\n','code,id\nx,1\nx,2\n');
+    await activate(page,'#change-key');
+    await page.locator('#left-key').selectOption('unique');
+    await page.locator('#right-key').selectOption('id');
+    await page.locator('#run').click();
+    assert.equal(await page.locator('#download').isEnabled(),true);
+    await page.locator('#run').click();
+    assert.equal(await page.locator('#output-count').textContent(),'2');
+    assert.equal(await page.locator('#download').isEnabled(),true,'Repeat join keeps the key repair export');
+    await activate(page,'#undo');
+    assert.equal(await page.locator('#output-count').textContent(),'4');
+
+    await page.goto(origin); await activate(page,'#sample');
+    await activate(page,'#repair');
+    await page.locator('#run').click();
+    assert.equal(await page.locator('#output-count').textContent(),'12','Repeat join keeps deduplicated equipment');
+    assert.equal(await page.locator('#download').isEnabled(),true);
+    await activate(page,'#undo');
+    assert.equal(await page.locator('#output-count').textContent(),'15');
+  });
   await check('Lost rows: leading zeros, surrounding spaces and case point to source records',async()=>{
     await loadPair(page,'code,name\n001,Zero\n x ,Space\nabc,Case\n','code,event\n1,One\nx,Two\nABC,Three\n');
     assert.equal(await page.locator('#output-count').textContent(),'0');
@@ -201,6 +222,28 @@ try {
     }
     await noOverflow(page); await page.locator('#cause').scrollIntoViewIfNeeded();
     await screenshot(page,'07-formatting-390x844.png');
+  });
+  await check('Changing the keys and join mode reports the previous actual output count',async()=>{
+    const equipment='code,serial\nx,1\nx,2\ny,3\n';
+    const usage='code,serial\nx,1\nz,4\n';
+    for (const [previous, next, before, after] of [['inner','left','2','3'],['left','inner','3','1']]) {
+      await loadPair(page,equipment,usage);
+      if (previous==='left') {
+        await page.locator('#how').selectOption(previous);
+        await activate(page,'#run');
+      }
+      assert.equal(await page.locator('#output-count').textContent(),before);
+      await activate(page,'#change-key');
+      await page.locator('#left-key').selectOption('serial');
+      await page.locator('#right-key').selectOption('serial');
+      await page.locator('#how').selectOption(next);
+      await activate(page,'#run');
+      assert.equal(await page.locator('#output-count').textContent(),after);
+      assert.equal(await page.locator('#repair-status').textContent(),`After repair: ${before} → ${after} joined rows`);
+      await activate(page,'#undo');
+      assert.equal(await page.locator('#output-count').textContent(),before);
+      assert.equal(await page.locator('#how').inputValue(),previous);
+    }
   });
   await check('Net-zero changes still reveal added and lost rows separately',async()=>{
     await loadPair(page,'code\nx\nx\n','code\nx\ny\n');

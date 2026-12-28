@@ -106,19 +106,24 @@ function runJoin({ fromSample = false } = {}) {
   clearError();
   if (!inputs.left || !inputs.right || !$('left-key').value || !$('right-key').value) return;
   const opts = options();
+  if (repair && current && sameOptions(current.options, opts)) {
+    $('count-banner').focus();
+    return;
+  }
   try {
     repair = null;
     repairUndoOptions = null;
     if (lastJoin && !sameOptions(lastJoin.options.keys, opts.keys)) {
       repairUndoOptions = lastJoin.options;
       repair = previewRepair(inputs.left.table, inputs.right.table, { ...opts, keys: lastJoin.options.keys, actions: [{ type: 'keys', keys: opts.keys }] });
+      repair.previousOutput = lastJoin.output;
     }
     current = { left: inputs.left.table, right: inputs.right.table, options: opts, analysis: repair?.after ?? analyze(inputs.left.table, inputs.right.table, opts) };
-    lastJoin = { options: opts };
     chooseDefault();
     render();
     setExpanded(false);
     const c = current.analysis.explanation.counts;
+    lastJoin = { options: opts, output: c.output };
     say(`${fromSample ? 'Sample loaded and joined. ' : ''}${c.rightInput} usage rows → ${c.output} joined rows. Press the result to inspect the causes.`);
     $('count-banner').focus();
   } catch (error) { invalidate(); fail(`Join could not finish. ${error.message}. Check the key columns or choose smaller CSVs, then join again.`); }
@@ -281,7 +286,8 @@ function renderRepair() {
       $('repair-plan').textContent = `Removes ${removed.length} equipment record${removed.length===1?'':'s'}: ${removed.slice(0,20).map(r=>`E${r}`).join(', ')}${removed.length>20?'…':''}. ${preview.impact.outputBefore} → ${preview.impact.outputAfter} joined rows. Review records: other cells may differ.`;
     } else $('repair-plan').textContent = 'No duplicate equipment keys to remove. Change keys to review a different join.';
   } else {
-    $('repair-status').textContent = `After repair: ${repair.impact.outputBefore} → ${repair.impact.outputAfter} joined rows`;
+    const before = repair.previousOutput ?? repair.impact.outputBefore;
+    $('repair-status').textContent = `After repair: ${before} → ${repair.impact.outputAfter} joined rows`;
     const dedup = repair.audit.find(a=>a.type==='deduplicate');
     $('audit-text').textContent = dedup ? `Removed ${dedup.removedRows.map(r=>`E${r}`).join(', ')}. Kept the ${dedup.keep} record for each equipment key. Original files are unchanged.` : 'Joined again with your new key or row selection. Original files are unchanged.';
   }
@@ -313,8 +319,9 @@ $('undo').addEventListener('click', () => {
   const restored = repairUndoOptions ?? current.options;
   repair = null; repairUndoOptions = null;
   $('left-key').value = restored.keys.left[0]; $('right-key').value = restored.keys.right[0]; $('how').value = restored.how;
-  lastJoin = {options:restored}; syncReady();
+  syncReady();
   current = { ...current, options:restored, left:inputs.left.table, right:inputs.right.table, analysis:analyze(inputs.left.table,inputs.right.table,restored) };
+  lastJoin = { options: restored, output: current.analysis.explanation.counts.output };
   chooseDefault(); render(); setExpanded(true); say('Repair undone. The loaded source rows are restored.'); $('count-banner').focus();
 });
 $('download').addEventListener('click', () => {
