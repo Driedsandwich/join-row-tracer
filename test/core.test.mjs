@@ -148,6 +148,38 @@ test('CRLF CSVs preserve join keys after a long quoted field containing bare CRs
   }
 });
 
+test('a stray CR in a leading blank line or after a quoted header preserves CRLF join keys', () => {
+  const right = parseCSV('code\r\n東京\r\n京都\r\n');
+  for (const header of ['\r\r\ncode,名称', '"code","名称"\r']) {
+    const left = parseCSV(`${header}\r\n東京,Ａ\r\n京都,Ｂ\r\n`);
+    assert.deepEqual(left.columns, ['code', '名称']);
+    const { result } = analyze(left, right, { keys: 'code' });
+    assert.deepEqual(result.rows.map(row => row.provenance), [
+      { leftRow: 1, rightRow: 1 }, { leftRow: 2, rightRow: 2 }
+    ]);
+  }
+});
+
+test('a literal quote after a different separator does not hide CR or CRLF record endings', () => {
+  const right = parseCSV('code\n東京\n京都\n');
+  for (const [delimiter, literal] of [[',', '設備|"旧'], [';', '設備\t"旧'], ['\t', '設備;"旧'], ['|', '設備,"旧']]) {
+    for (const [newline, note] of [['\r', 'Ａ\r\nＢ'], ['\r\n', 'Ａ\rＢ']]) {
+      const csv = [
+        ['code', literal, 'note'],
+        ['東京', '初代', `"${note}"`],
+        ['京都', '二代', 'そのまま']
+      ].map(record => record.join(delimiter)).join(newline) + newline;
+      const left = parseCSV(csv);
+      assert.deepEqual(left.columns, ['code', literal, 'note']);
+      assert.equal(left.rows[0].values.note, note);
+      const { result } = analyze(left, right, { keys: 'code' });
+      assert.deepEqual(result.rows.map(row => row.provenance), [
+        { leftRow: 1, rightRow: 1 }, { leftRow: 2, rightRow: 2 }
+      ]);
+    }
+  }
+});
+
 test('empty tables, invalid keys, limits and invalid numeric metrics fail clearly', () => {
   const e = table([], ['k']);
   assert.equal(join(e, e, { keys: 'k' }).rows.length, 0);

@@ -210,6 +210,18 @@ try {
     await activate(page,'#undo');
     assert.equal(await page.locator('#output-count').textContent(),'15');
   });
+  await check('Joining again after exporting announces the current join result',async()=>{
+    await page.goto(origin); await activate(page,'#sample');
+    await activate(page,'#repair');
+    const download=page.waitForEvent('download');
+    await activate(page,'#download'); await download;
+    const status=page.locator('#status');
+    assert.match(await status.innerText(),/^Exported 12 joined rows/);
+    await activate(page,'#run');
+    const count=await page.locator('#output-count').innerText();
+    const message=await status.innerText();
+    assert.ok(message.includes(` → ${count} joined rows`),message);
+  });
   await check('Lost rows: leading zeros, surrounding spaces and case point to source records',async()=>{
     await loadPair(page,'code,name\n001,Zero\n x ,Space\nabc,Case\n','code,event\n1,One\nx,Two\nABC,Three\n');
     assert.equal(await page.locator('#output-count').textContent(),'0');
