@@ -353,3 +353,140 @@ test('CLI stdin delimiter options keep JSON errors and point to the relevant opt
     warnings: ['Right CSV: Ambiguous CSV. Used semicolon. Set options.rightDelimiter.']
   });
 });
+
+test('only record endings split keys, including mixed endings and quoted empty records', () => {
+  const right = parseCSV('k\nx\n""');
+  for (const a of ['\n', '\r', '\r\n']) {
+    for (const b of ['\n', '\r', '\r\n']) {
+      const left = parseCSV('k' + a + 'x' + b);
+      assert.deepEqual(join(left, right, { keys: 'k' }).rows.map(r => r.provenance),
+        [{ leftRow: 1, rightRow: 1 }]);
+      for (const delimiter of [',', '\t', '|', ';', '\x1e', '\x1f']) {
+        const csv = 'k' + delimiter + 'note' + a + 'x' + delimiter + '"a""' + b + 'b"' + b +
+          a + '""' + delimiter + '""';
+        const t = parseCSV(csv, { delimiter });
+        assert.deepEqual(t.rows.map(r => [r.sourceRow, r.values.k, r.values.note]),
+          [[1, 'x', 'a"' + b + 'b'], [2, '', '']]);
+        assert.deepEqual(join(t, right, { keys: 'k' }).rows.map(r => r.provenance),
+          [{ leftRow: 1, rightRow: 1 }, { leftRow: 2, rightRow: 2 }]);
+      }
+    }
+  }
+  assert.deepEqual(parseCSV('k,id\nx\ry,1'), table([{ k: 'x\ry', id: '1' }]));
+  assert.throws(() => parseCSV('k,id\nx\ry,1,z'), /record 1: expected 2 fields/);
+});
+
+test('a CRLF split at the end of the newline sample does not change the first key', () => {
+  const header = 'a'.repeat(1024 * 1024 - 3);
+  const t = parseCSV('k,' + header + '\r\nx,b');
+  assert.equal(t.rows[0].values.k, 'x');
+  assert.equal(t.rows[0].values[header], 'b');
+});
+
+test('repeated leading BOMs do not hide a one-character last record or strip cell text', () => {
+  const t = parseCSV('\uFEFF\uFEFFk\nx');
+  assert.deepEqual(t, table([{ k: 'x' }]));
+  assert.equal(parseCSV('k\n\uFEFFx').rows[0].values.k, '\uFEFFx');
+});
+
+test('blank CR records between CRLF records do not change exact join keys', () => {
+  const left = parseCSV('asset,place,rank\r\n007,first,3\r\n\r\r\r\r012,second,4');
+  const right = parseCSV('asset\n012\n007');
+  assert.deepEqual(join(left, right, { keys: 'asset' }).rows.map(row => row.provenance), [
+    { leftRow: 1, rightRow: 2 }, { leftRow: 2, rightRow: 1 }
+  ]);
+});
+
+test('a long unquoted header does not swallow CR records', () => {
+  const description = '物'.repeat(1_048_650);
+  const left = parseCSV(`asset,${description},area\r0007,box,north\r12,spare,west\r`);
+  assert.equal(left.columns[1], description);
+  assert.deepEqual(left.rows.map(row => row.values[description]), ['box', 'spare']);
+  assert.deepEqual(left.rows.map(row => row.values.asset), ['0007', '12']);
+});
+
+test('auto retries a failed dialect when a quoted header resembles comma records', () => {
+  const field = 'bin,zone,floor\r'.repeat(11) + 'tail';
+  const source = `asset|room"label|"${field}"\r\n007|first|west\r\n012|second|east`;
+  const left = parseCSV(source, { onAmbiguousDelimiter: assert.fail });
+  assert.deepEqual(left.columns, ['asset', 'room"label', field]);
+  assert.deepEqual(left.rows.map(row => [row.values.asset, row.values[field]]), [
+    ['007', 'west'], ['012', 'east']
+  ]);
+  assert.throws(() => parseCSV(source, { delimiter: 'comma' }), /expected \d+ fields/);
+});
+
+test('a literal quote in a header leaves mixed boundaries outside quoted cells', () => {
+  const t = parseCSV('asset,room"label,area\n"007",first,"west"\r\n12,second,east');
+  assert.deepEqual(t.rows.map(row => row.values), [
+    { asset: '007', 'room"label': 'first', area: 'west' },
+    { asset: '12', 'room"label': 'second', area: 'east' }
+  ]);
+});
+
+test('mixed tab records keep quoted newline text and both original record numbers', () => {
+  const note = 'line A\rline B\nline C';
+  const left = parseCSV(`asset\tentry\r\n007\t"${note}"\r12\tplain\n013\tlast`, { delimiter: 'tab' });
+  const right = parseCSV('asset\n013\n007\n12');
+  assert.equal(left.rows[0].values.entry, note);
+  assert.deepEqual(join(left, right, { keys: 'asset' }).rows.map(row => row.provenance), [
+    { leftRow: 1, rightRow: 2 }, { leftRow: 2, rightRow: 3 }, { leftRow: 3, rightRow: 1 }
+  ]);
+});
+
+test('a repeated BOM keeps a final record consisting of an explicit delimiter', () => {
+  const left = parseCSV('\uFEFF\uFEFFasset;bin\r\n007;upper\r\n;', { delimiter: 'semicolon' });
+  assert.deepEqual(left.rows.map(row => [row.sourceRow, row.values.asset, row.values.bin]), [
+    [1, '007', 'upper'], [2, '', '']
+  ]);
+  const keepBOM = parseCSV('\uFEFF\uFEFF"\uFEFFasset";bin\r\n007;"\uFEFFupper"', { delimiter: 'semicolon' });
+  assert.deepEqual(keepBOM.columns, ['\uFEFFasset', 'bin']);
+  assert.equal(keepBOM.rows[0].values.bin, '\uFEFFupper');
+});
+
+test('existing unquoted cell line breaks still load and retain their text', () => {
+  for (const delimiter of [',', '\t', '|', ';', '\x1e', '\x1f']) {
+    for (const [ending, cellBreak] of [['\n', '\r'], ['\r\n', '\r'], ['\r\n', '\n'], ['\r', '\n']]) {
+      const note = 'first' + cellBreak + 'second';
+      const csv = ['code' + delimiter + 'note', 'x' + delimiter + note, 'y' + delimiter + 'last', ''].join(ending);
+      const expected = table([{ code: 'x', note }, { code: 'y', note: 'last' }]);
+      assert.deepEqual(parseCSV(csv, { delimiter }), expected);
+      if (delimiter === ',') assert.deepEqual(parseCSV(csv, { onAmbiguousDelimiter: assert.fail }), expected);
+    }
+  }
+});
+
+test('a line break accepted as padding after a closing quote still loads', () => {
+  for (const delimiter of [',', '\t', '|', ';', '\x1e', '\x1f']) {
+    for (const [ending, padding] of [['\n', '\r'], ['\r', '\n']]) {
+      const csv = ['code' + delimiter + 'note', '"x" ' + padding + delimiter + 'first', 'y' + delimiter + 'last', ''].join(ending);
+      const expected = table([{ code: 'x', note: 'first' }, { code: 'y', note: 'last' }]);
+      assert.deepEqual(parseCSV(csv, { delimiter }), expected);
+      if (delimiter === ',') assert.deepEqual(parseCSV(csv, { onAmbiguousDelimiter: assert.fail }), expected);
+    }
+  }
+});
+
+test('line breaks inside an existing one-column key do not split it or shift row numbers', () => {
+  for (const [ending, cellBreak] of [['\n', '\r'], ['\r', '\n'], ['\r\n', '\n']]) {
+    const key = 'x' + cellBreak + 'y';
+    const csv = ['code', key, 'z', ''].join(ending);
+    const right = table([{ code: key }, { code: 'z' }]);
+    for (const delimiter of [undefined, ',']) {
+      const left = parseCSV(csv, { delimiter, onAmbiguousDelimiter: assert.fail });
+      assert.deepEqual(left, right);
+      assert.deepEqual(join(left, right, { keys: 'code' }).rows.map(r => r.provenance),
+        [{ leftRow: 1, rightRow: 1 }, { leftRow: 2, rightRow: 2 }]);
+    }
+  }
+});
+
+test('auto keeps a working delimiter when a cell line break would change the guess', () => {
+  const csv = 'code\tnote\tplace\n\n007\rtail\tfirst\t1\n\n008\tmiddle\t2\n\n009\tlast\t3\n';
+  const expected = table([
+    { code: '007\rtail', note: 'first', place: '1' },
+    { code: '008', note: 'middle', place: '2' },
+    { code: '009', note: 'last', place: '3' }
+  ]);
+  assert.deepEqual(parseCSV(csv, { onAmbiguousDelimiter: assert.fail }), expected);
+});

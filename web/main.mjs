@@ -209,6 +209,7 @@ function pageButton(attributes, text, reasonId, reason) {
 }
 function renderBranch(g, side) {
   const rows = g[`${side}Rows`];
+  if (branchPages[side] * 30 >= rows.length) branchPages[side] = 0;
   const start = branchPages[side] * 30;
   const end = Math.min(start + 30, rows.length);
   const records = `${name(side)} records`;
@@ -255,7 +256,9 @@ function renderPairs(g, pairs) {
     region.innerHTML = `<div class="no-match"><h3>${pairs.length} equipment-only ${plural(pairs.length, 'row')} kept</h3><p>All equipment rows is selected. These rows have empty usage cells.</p></div>`; return;
   }
   const small = matching.length <= 36 && g.leftCount <= 6 && g.rightCount <= 8;
-  const pageSize = 30, start = pairPage * pageSize;
+  const pageSize = 30;
+  if (pairPage * pageSize >= matching.length) pairPage = 0;
+  const start = pairPage * pageSize;
   const visible = small ? matching : matching.slice(start, start + pageSize);
   const pairButton = (p, index) => `<button type="button" data-pair="${index}" aria-label="Inspect pair ${id('left',p.provenance.leftRow)} / ${id('right',p.provenance.rightRow)}">${id('left',p.provenance.leftRow)}/${id('right',p.provenance.rightRow)}</button>`;
   region.innerHTML = `<div class="trace"><div><h3>Trace all ${matching.length} matching pairs</h3><p>Every pair becomes a row in the joined CSV.</p><p>Select a pair to read its two original records.</p><p class="matching-pairs">${visible.map(p=>`${id('left',p.provenance.leftRow)}/${id('right',p.provenance.rightRow)}`).join(', ')}</p></div><div class="matrix-region" tabindex="0" role="region" aria-label="Matching pairs">${small ? `<table class="matrix"><caption class="sr-only">Equipment records by usage records</caption><thead><tr><th scope="col">E / U</th>${g.rightRows.map(r=>`<th scope="col">U${r}</th>`).join('')}</tr></thead><tbody>${g.leftRows.map(l=>`<tr><th scope="row">E${l}</th>${g.rightRows.map(r=>{ const index=matching.findIndex(p=>p.provenance.leftRow===l && p.provenance.rightRow===r); return `<td>${pairButton(matching[index],index)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : `<div class="source-buttons">${visible.map((p,i)=>pairButton(p,start+i)).join('')}</div><p>Pairs ${start+1}–${Math.min(start+pageSize,matching.length)} of ${matching.length}</p><div class="pager">

@@ -309,6 +309,43 @@ try {
     assert.match(await page.locator('#record-detail').textContent(),/U35/);
     await noOverflow(page);
   });
+  await check('Deduplication keeps the remaining source and pairs visible after paging',async()=>{
+    await loadPair(page,'code\n'+'x\n'.repeat(31),'code\n'+'x\n'.repeat(9));
+    await activate(page,'#count-banner');
+    await activate(page,'[data-branch="left"][data-step="1"]');
+    await activate(page,'#next-pairs');
+    await page.locator('#keep').selectOption('last');
+    await activate(page,'#repair');
+    assert.equal(await page.locator('#output-count').textContent(),'9');
+    assert.equal(await page.locator('.tree-branches [data-side="left"][data-row="31"]').count(),1);
+    assert.deepEqual(await page.locator('#trace-content [data-pair]').allTextContents(),
+      Array.from({length:9},(_,i)=>'E31/U'+(i+1)));
+  });
+  await check('Deduplication resets only trace pages that ran out of records',async()=>{
+    const equipment = 'code,description\nspare,unmatched\n' +
+      Array.from({length:34}, (_, i) => `north,equipment ${i + 1}\n`).join('');
+    const usage = 'code,description\n' +
+      Array.from({length:36}, (_, i) => `north,usage ${i + 1}\n`).join('');
+    await loadPair(page,equipment,usage);
+    await page.locator('#count-banner').click();
+    const advanceLeft = page.locator('[data-branch="left"][data-step="1"]');
+    const advanceRight = page.locator('[data-branch="right"][data-step="1"]');
+    await advanceLeft.click();
+    await advanceRight.click();
+    await page.locator('#next-pairs').click();
+    await page.locator('#next-pairs').click();
+    await page.locator('#keep').selectOption('first');
+    await page.locator('#repair').click();
+    assert.equal(await page.locator('#output-count').textContent(),'36');
+    assert.equal(await page.locator('.tree-branches [data-side="left"][data-row="2"]').count(),1);
+    assert.equal(await page.locator('.tree-branches [data-side="right"][data-row="31"]').count(),1);
+    assert.equal(await page.locator('#trace-content [data-pair]').first().textContent(),'E2/U1');
+    await page.locator('#trace-content [data-pair]').first().click();
+    assert.match(await page.locator('#record-detail').textContent(),/equipment 1.*usage 1/);
+    await page.locator('#close-record').click();
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('#output-count').textContent(),'1224');
+  });
   await check('Last-record repair preserves the selected source identity',async()=>{
     await page.goto(origin); await activate(page,'#sample');
     await page.locator('#keep').selectOption('last'); await activate(page,'#repair');
